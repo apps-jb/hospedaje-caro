@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<title>El Hospedaje de Caro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#7A1E5E; --brand2:#A62D80; --deep:#3F0C30; --brand-soft:#F6E8F1; --brand-ink:#fff;
+  --bg:#FBF8FA; --surface:#fff; --surface2:#F8F2F6; --ink:#2A1B26; --muted:#7D6A77; --faint:#AE9DA8;
+  --line:#EEE3EA; --line2:#F4EDF2;
+  --ok:#2E7D5B; --ok-soft:#E5F3EC; --warn:#A36A12; --warn-soft:#FBF0DC; --danger:#B3364A; --danger-soft:#FBE7EA;
+  --shadow:0 1px 2px rgba(63,12,48,.05),0 10px 28px rgba(63,12,48,.07);
+  --r:16px; --r-sm:10px;
+}
+:root[data-tema=dark]{
+  --brand:#D45EAE; --brand2:#E57BC2; --deep:#2A0920; --brand-soft:#3A1630; --brand-ink:#1A0714;
+  --bg:#140C12; --surface:#1D131A; --surface2:#251921; --ink:#F5ECF2; --muted:#B9A3B2; --faint:#7E6A77;
+  --line:#352531; --line2:#2B1E27;
+  --ok:#5CC195; --ok-soft:#173428; --warn:#E0A84C; --warn-soft:#33270F; --danger:#EE7487; --danger-soft:#3A1820;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico.sm{width:14px;height:14px}
+.serif{font-family:"Playfair Display",Georgia,serif}
+
+/* Encabezado de marca */
+.top{background:linear-gradient(115deg,var(--deep) 0%,var(--brand) 62%,var(--brand2) 100%);color:#fff;padding:16px 0 54px}
+:root[data-tema=dark] .top{background:linear-gradient(115deg,#2A0920 0%,#5C1647 65%,#7A1E5E 100%)}
+.top-in{max-width:1180px;margin:0 auto;padding:0 18px;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);display:grid;place-items:center;flex:none}
+.logo .ico{width:22px;height:22px;stroke-width:1.7}
+.brand{margin-right:auto}
+.brand h1{margin:0;font:600 22px/1.1 "Playfair Display",Georgia,serif;letter-spacing:.005em}
+.brand small{display:block;opacity:.78;font-size:12px;margin-top:3px}
+.top .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);color:#fff}
+.top .btn:hover{background:rgba(255,255,255,.2)}
+.sync-txt{font-size:11.5px;opacity:.8}
+.wrap{max-width:1180px;margin:-38px auto 0;padding:0 18px 100px;position:relative}
+
+/* Botones */
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,transform .05s;touch-action:manipulation}
+.btn:hover{border-color:var(--faint)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.soft{background:var(--brand-soft);border-color:transparent;color:var(--brand)}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,var(--line))}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.icon{width:30px;padding:0;justify-content:center}
+.btn[disabled]{opacity:.55;cursor:default;transform:none}
+.spin{width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:gira .7s linear infinite;flex:none}
+@keyframes gira{to{transform:rotate(360deg)}}
+.btnrow{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+
+/* Pestañas */
+nav.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;width:max-content;max-width:100%;overflow-x:auto;margin-bottom:16px;box-shadow:var(--shadow)}
+nav.tabs button{display:flex;align-items:center;gap:7px;border:0;background:transparent;padding:8px 15px;border-radius:999px;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+nav.tabs button.on{background:var(--brand);color:var(--brand-ink)}
+@media (max-width:720px){
+  .wrap{padding:0 12px 100px}
+  .brand h1{font-size:19px}
+  .sync-txt{display:none}
+  nav.tabs{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:30;width:auto;justify-content:space-between;margin:0;box-shadow:0 8px 30px rgba(63,12,48,.18)}
+  nav.tabs button{flex-direction:column;gap:2px;padding:7px 4px;font-size:10.5px;flex:1}
+  nav.tabs button .ico{width:19px;height:19px}
+}
+
+/* Bloques */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card.pad{padding:16px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar .grow{flex:1}
+.month{display:flex;align-items:center;gap:4px}
+.month b{font:600 18px "Playfair Display",Georgia,serif;min-width:160px;text-align:center}
+.month b::first-letter{text-transform:uppercase}
+.sel{height:30px;border:1px solid var(--line);border-radius:999px;background-color:var(--surface);padding:0 28px 0 12px;font-size:12.5px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 13px,calc(100% - 10px) 13px;background-size:4px 4px;background-repeat:no-repeat}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;touch-action:manipulation}
+.chip.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.chip.off{opacity:.45}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.danger{background:var(--danger-soft);color:var(--danger)} .pill.brand{background:var(--brand-soft);color:var(--brand)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:var(--r-sm);font-size:13px;margin-bottom:12px}
+.banner.warn{background:var(--warn-soft);color:var(--warn)} .banner.danger{background:var(--danger-soft);color:var(--danger)} .banner.info{background:var(--brand-soft);color:var(--brand)}
+.banner .ico{margin-top:2px}
+.banner a{color:inherit;font-weight:700}
+.muted{color:var(--muted)} .small{font-size:12px}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.empty .ico{width:30px;height:30px;margin-bottom:8px;opacity:.6}
+.h2{display:flex;align-items:center;gap:8px;font:600 16px "Playfair Display",Georgia,serif;margin:0 0 10px}
+
+/* Calendario mensual */
+.cal{overflow:hidden}
+.cal-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line);background:var(--surface2)}
+.cal-head div{padding:9px 0;text-align:center;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.wk{position:relative;border-bottom:1px solid var(--line2);min-height:104px}
+.wk:last-child{border-bottom:0}
+.wk-bg{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wk-bg div{border-right:1px solid var(--line2)}
+.wk-bg div:last-child{border-right:0}
+.wk-bg .fuera{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--surface2) 7px 8px)}
+.wk-bg .hoy{background:var(--brand-soft)}
+.wk-grid{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:auto;row-gap:3px;padding-bottom:8px}
+.num{grid-row:1;padding:6px 8px 4px;font-size:12.5px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px}
+.num.fuera{color:var(--faint);font-weight:500}
+.num.hoy span{background:var(--brand);color:var(--brand-ink);border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;padding:0 6px}
+.res{height:24px;margin:0 3px;border-radius:7px;color:#fff;font-size:11.5px;font-weight:600;padding:0 7px;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap;cursor:pointer;border:0;text-align:left;touch-action:manipulation;box-shadow:0 1px 2px rgba(0,0,0,.12);transition:filter .15s}
+.res:hover{filter:brightness(1.08)}
+.res .pl{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:4px;background:rgba(255,255,255,.25);font-size:9.5px;font-weight:700;flex:none}
+.res.cut-l{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+.res.cut-r{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+.res.bloqueo{opacity:.55;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.28) 0 5px,transparent 5px 10px)}
+.res.choque{outline:2px solid var(--danger);outline-offset:1px}
+.res.fuera{opacity:.45}
+@media (max-width:720px){.wk{min-height:86px}.num{padding:5px 5px 3px;font-size:11.5px}.res{height:20px;font-size:10px;padding:0 4px;margin:0 1px}.res .txt{display:none}.res .pl{width:13px;height:13px;font-size:8.5px}}
+
+/* Listas */
+.list{display:flex;flex-direction:column}
+.item{display:flex;align-items:center;gap:12px;padding:12px 16px;border:0;border-bottom:1px solid var(--line2);cursor:pointer;background:transparent;text-align:left;width:100%;touch-action:manipulation}
+.item:last-child{border-bottom:0}
+.item:hover{background:var(--surface2)}
+.lead{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.lead .ico{width:18px;height:18px}
+.item .main{flex:1;min-width:0}
+.item .main b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .main span{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .end{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.item .end b{font-weight:600;font-variant-numeric:tabular-nums}
+.sub-h{padding:10px 16px 6px;font-size:11.5px;font-weight:600;color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--line2)}
+
+/* Dashboard */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{padding:14px 16px}
+.kpi .k{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;font-weight:500}
+.kpi .v{font:600 22px/1.2 "Playfair Display",Georgia,serif;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.kpi.hero{background:linear-gradient(120deg,var(--deep),var(--brand));color:#fff;border:0}
+.kpi.hero .k,.kpi.hero .s{color:rgba(255,255,255,.8)}
+.owner{display:flex;align-items:center;gap:14px;padding:16px;margin-bottom:12px}
+.owner .lead{width:48px;height:48px;border-radius:14px}
+.owner h3{margin:0;font:600 20px "Playfair Display",Georgia,serif}
+.owner p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-top:12px}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+.scroll{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{text-align:right;font-weight:600;color:var(--muted);font-size:11.5px;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--line2);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t tr:last-child td{border-bottom:0}
+table.t tfoot td{font-weight:700;border-top:1px solid var(--line)}
+.occ{height:6px;border-radius:99px;background:var(--line2);overflow:hidden;width:60px}
+.occ i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.bars{display:flex;align-items:flex-end;gap:12px;height:150px;padding-top:8px}
+.bars .m{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.bars .cols{flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;justify-content:center}
+.bars .cols i{width:12px;border-radius:4px 4px 0 0;min-height:2px}
+.bars .m span{font-size:11px;color:var(--muted)}
+
+/* Ajustes */
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+@media (max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.sec-h{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sec-h h3{margin:0;font:600 16px "Playfair Display",Georgia,serif;display:flex;align-items:center;gap:8px;flex:1}
+
+/* Modal y formularios */
+.overlay{position:fixed;inset:0;background:rgba(30,8,24,.42);backdrop-filter:blur(3px);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.modal{width:100%;max-width:500px;max-height:92vh;overflow:auto;background:var(--surface);border-radius:20px;box-shadow:0 24px 70px rgba(30,8,24,.3);animation:sube .18s ease-out}
+.modal.ancho{max-width:760px}
+@keyframes sube{from{transform:translateY(12px);opacity:0}}
+@media (max-width:720px){.overlay{align-items:flex-end;padding:0}.modal{border-radius:20px 20px 0 0;max-height:90vh}}
+.modal-h{display:flex;align-items:center;gap:10px;padding:16px 18px 6px}
+.modal-h h2{flex:1;margin:0;font:600 19px "Playfair Display",Georgia,serif}
+.modal-h .lead{width:34px;height:34px;border-radius:10px}
+.modal-b{padding:8px 18px 4px}
+.modal-f{display:flex;gap:8px;justify-content:flex-end;padding:14px 18px 18px;position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line2);flex-wrap:nowrap}
+.modal-f .left{margin-right:auto}
+.f{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.f label{font-size:12px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px}
+.f label em{color:var(--danger);font-style:normal}
+.f input,.f select,.f textarea{height:40px;border:1px solid var(--line);border-radius:11px;background:var(--surface2);padding:0 12px;outline:none;transition:border-color .15s,box-shadow .15s;width:100%;font-size:16px}
+.f textarea{height:auto;min-height:72px;padding:9px 12px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.f.err input,.f.err select,.f.err textarea{border-color:var(--danger)}
+.f .hint{font-size:11.5px;color:var(--faint)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:480px){.row3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;font-size:13.5px;margin:4px 0 10px}
+.kv dt{color:var(--muted);display:flex;align-items:center;gap:6px}
+.kv dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.money div{background:var(--surface2);border-radius:12px;padding:10px 12px}
+.money span{display:block;font-size:11.5px;color:var(--muted)}
+.money b{font:600 16px "Playfair Display",Georgia,serif;font-variant-numeric:tabular-nums}
+.abono{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2)}
+.abono:last-child{border-bottom:0}
+.abono .main{flex:1;min-width:0}
+.abono .main b{display:block;font-size:13px}
+.abono .main span{font-size:12px;color:var(--muted)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:28px;height:28px;border-radius:50%;border:0;cursor:pointer;outline:2px solid transparent;outline-offset:2px}
+.swatches button.on{outline-color:var(--ink)}
+.toggle{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px}
+.toggle input{width:18px;height:18px;accent-color:var(--brand)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;z-index:80;box-shadow:var(--shadow);animation:fade .2s;max-width:90vw;text-align:center}
+.skeleton{height:260px;border-radius:var(--r);background:linear-gradient(90deg,var(--surface) 0%,var(--surface2) 50%,var(--surface) 100%);background-size:200% 100%;animation:brillo 1.2s infinite;border:1px solid var(--line)}
+@keyframes brillo{to{background-position:-200% 0}}
+.pdf-prev{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+
+/* Entrada con clave */
+.login{max-width:380px;margin:30px auto;padding:26px 24px;text-align:center}
+.login .lead{width:56px;height:56px;border-radius:16px;margin:0 auto 12px;background:linear-gradient(135deg,var(--deep),var(--brand2))}
+.login h2{margin:0 0 4px;font:600 22px "Playfair Display",Georgia,serif}
+.login p{margin:0 0 16px;color:var(--muted);font-size:13px}
+.login .f{text-align:left}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="logo" id="logo"></div>
+    <div class="brand"><h1>El Hospedaje de Caro</h1><small>Reservas, calendarios y cuentas</small></div>
+    <span class="sync-txt" id="syncTxt"></span>
+    <button class="btn" id="btnSync" type="button" hidden></button>
+    <button class="btn icon" id="btnTema" type="button" aria-label="Cambiar tema"></button>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="tabs" id="tabs" hidden></nav>
+  <div id="aviso"></div>
+  <main id="vista"><div class="skeleton"></div></main>
+</div>
+<div id="capaModal"></div>
+
+<script>
+var CLAVE_URL = <?!= JSON.stringify(clave).replace(/</g, '\\u003c') ?>, SHELL_URL = <?!= JSON.stringify(shell) ?>;
+var SHELL_ORIGEN = 'https://apps-jb.github.io';
+</script>
+<script>
+/* ================= Iconos ================= */
+var ICONOS = {
+  casa:'<path d="M3.5 10.5 12 3.5l8.5 7V20.5h-17z"/><path d="M9.5 20.5V15a2.5 2.5 0 0 1 5 0v5.5"/>',
+  calendario:'<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/>',
+  lista:'<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  billetera:'<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18v3"/><rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M16.5 13.8h.01"/>',
+  grafica:'<path d="M3 3v18h18"/><path d="M7.5 16v-4M12 16V8.5M16.5 16v-7"/>',
+  ajustes:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1.5 14h5M9.5 8h5M17.5 16h5"/>',
+  sync:'<path d="M20.5 12a8.5 8.5 0 0 1-15 5.4M3.5 12a8.5 8.5 0 0 1 15-5.4"/><path d="M18.5 2.5v4h-4M5.5 21.5v-4h4"/>',
+  mas:'<path d="M12 5v14M5 12h14"/>',
+  editar:'<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M14.5 5.5l3 3"/>',
+  borrar:'<path d="M3.5 6h17M9 6V4h6v2M18.5 6l-.9 14a1.5 1.5 0 0 1-1.5 1.4H7.9a1.5 1.5 0 0 1-1.5-1.4L5.5 6M10 10.5v6M14 10.5v6"/>',
+  guardar:'<path d="M20 6 9 17l-5-5"/>',
+  cerrar:'<path d="M18 6 6 18M6 6l12 12"/>',
+  izq:'<path d="m15 18-6-6 6-6"/>', der:'<path d="m9 18 6-6-6-6"/>',
+  enlace:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
+  alerta:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  sinred:'<path d="M2 2l20 20"/><path d="M8.5 16.4a5 5 0 0 1 6.2-.6M5 12.9a10 10 0 0 1 4.6-2.6M18.9 12.9a10 10 0 0 0-2-1.4M2 8.8a15 15 0 0 1 4.3-2.6M22 8.8A15 15 0 0 0 11.3 5"/><path d="M12 20h.01"/>',
+  persona:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  personas:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  luna:'<path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.5 6.5 0 0 0 10 10z"/>',
+  porcentaje:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+  hoja:'<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9.5 3v18"/>',
+  moneda:'<circle cx="12" cy="12" r="9"/><path d="M14.8 9.2c-.4-.9-1.5-1.5-2.8-1.5-1.6 0-2.7.8-2.7 2s1 1.7 2.7 2.1c1.7.4 2.8.9 2.8 2.2s-1.2 2.1-2.8 2.1c-1.4 0-2.5-.6-2.9-1.6M12 6v1.7M12 16.3V18"/>',
+  tendencia:'<path d="m3 17 6-6 4 4 8-8"/><path d="M14.5 7H21v6.5"/>',
+  cama:'<path d="M2.5 19.5V6M2.5 15.5h19v4M21.5 15.5v-3.5a3 3 0 0 0-3-3H10v6.5"/><circle cx="6.3" cy="11.3" r="1.9"/>',
+  candado:'<rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  llave:'<circle cx="7.5" cy="15.5" r="4"/><path d="m10.5 12.5 9-9M16.5 6.5l2.5 2.5M14 9l2 2"/>',
+  nota:'<path d="M5 3.5h10l4 4v13H5z"/><path d="M14.5 3.5v4.5h4.5M8.5 12.5h7M8.5 16h5"/>',
+  etiqueta:'<path d="M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.4"/>',
+  externo:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V7.5A1.5 1.5 0 0 1 5.5 6H10"/>',
+  hoy:'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8.5"/>',
+  filtro:'<path d="M3.5 5h17l-6.5 8v6l-4-2v-4z"/>',
+  pdf:'<path d="M6 2.5h8.5L19 7v13.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1z"/><path d="M14 2.5V7h5M8.5 13h7M8.5 16.5h5"/>',
+  abono:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+  telefono:'<path d="M21 16.5v3a1.8 1.8 0 0 1-2 1.8A18 18 0 0 1 2.7 5 1.8 1.8 0 0 1 4.5 3h3a1.8 1.8 0 0 1 1.8 1.5c.1.9.4 1.8.7 2.6a1.8 1.8 0 0 1-.4 1.9L8.3 10.3a14 14 0 0 0 5.4 5.4l1.3-1.3a1.8 1.8 0 0 1 1.9-.4c.8.3 1.7.6 2.6.7a1.8 1.8 0 0 1 1.5 1.8z"/>',
+  correo:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',
+  documento:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16a3 3 0 0 1 6 0M14 10h4.5M14 13.5h3"/>',
+  ubicacion:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  luz:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  compartir:'<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4M8.2 13.2l7.6 4"/>',
+  descargar:'<path d="M12 3.5v12M7 10.5l5 5 5-5M4 20.5h16"/>',
+  entrada:'<path d="M14 3.5h5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5h-5M3.5 12h11M10.5 8l4 4-4 4"/>',
+  salida:'<path d="M10 3.5H5A1.5 1.5 0 0 0 3.5 5v14A1.5 1.5 0 0 0 5 20.5h5M9.5 12h11M16.5 8l4 4-4 4"/>',
+  escudo:'<path d="M12 21s7.5-3.5 7.5-9.5V5.5L12 3 4.5 5.5v6C4.5 17.5 12 21 12 21z"/><path d="m9 12 2 2 4-4"/>'
+};
+function ico(n, cls){ return '<svg class="ico '+(cls||'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(ICONOS[n]||'')+'</svg>'; }
+
+/* ================= Utilidades ================= */
+var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+var MES_C=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+var DIAS_L=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+var SEMANA=['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'];
+var COLORES=['#8E2469','#2F6F7E','#B07A2A','#5B4BA8','#C2546E','#3E7D5A','#7A5C3E','#2E5AA0'];
+var PLATAFORMAS=['Directa','Airbnb','Booking','Otra'];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function hoyStr(){ try{return new Date().toLocaleDateString('en-CA',{timeZone:'America/Bogota'});}catch(e){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');} }
+function sumarDias(f,n){var p=f.split('-').map(Number);return new Date(Date.UTC(p[0],p[1]-1,p[2]+n)).toISOString().slice(0,10);}
+function difDias(a,b){var pa=a.split('-').map(Number),pb=b.split('-').map(Number);return Math.round((Date.UTC(pb[0],pb[1]-1,pb[2])-Date.UTC(pa[0],pa[1]-1,pa[2]))/864e5);}
+function diaSem(f){return new Date(f+'T12:00:00Z').getUTCDay();}
+function mesDe(f){return String(f||'').slice(0,7);}
+function mesSum(m,n){var y=+m.slice(0,4),mm=+m.slice(5,7)-1+n;y+=Math.floor(mm/12);mm=((mm%12)+12)%12;return y+'-'+String(mm+1).padStart(2,'0');}
+function diasMes(m){return new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate();}
+function nombreMes(m){return MESES[+m.slice(5,7)-1]+' '+m.slice(0,4);}
+function fechaC(f){if(!f)return '';var p=f.split('-');return (+p[2])+' '+MES_C[+p[1]-1];}
+function fechaL(f){if(!f)return '';var p=f.split('-');return DIAS_L[diaSem(f)]+', '+(+p[2])+' de '+MESES[+p[1]-1]+' de '+p[0];}
+function fechaHora(s){if(!s)return '';return fechaC(s.slice(0,10))+(s.length>15?' · '+s.slice(11,16):'');}
+/* Pesos colombianos: sin decimales, el punto es separador de miles */
+function num(v){if(typeof v==='number')return isFinite(v)?v:0;var s=String(v==null?'':v).trim().replace(/[.,]\d{1,2}$/,'');var neg=/^-/.test(s);var n=Number(s.replace(/\D/g,''))||0;return neg?-n:n;}
+function numDec(v){var n=Number(String(v==null?'':v).replace(',','.').replace(/[^\d.-]/g,''));return isFinite(n)?n:0;}
+function plata(v){var n=Math.round(num(v));return (n<0?'-':'')+'$ '+Math.abs(n).toLocaleString('es-CO');}
+function pct(v){return (Math.round(v*10)/10).toLocaleString('es-CO')+' %';}
+function noches(r){return Math.max(0,difDias(r.inicio,r.fin));}
+function cuenta(r){return r.estado==='activa'&&r.tipo==='reserva';}
+function letraP(p){p=String(p||'');return p==='Airbnb'?'A':p==='Booking'?'B':p==='Directa'?'D':'O';}
+function lista(s){return String(s||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
+
+/* ================= Estado ================= */
+var CLAVE_LS='hospedaje.clave', DATOS_LS='hospedaje.datos.v1', UI_LS='hospedaje.ui';
+var SHELL=!!SHELL_URL;
+var CLAVE='', D=null, soloVer=false, cargando=false, cacheFecha='', OFF=window.__OFF||null;
+var UI={tab:'calendario',mesCal:mesDe(hoyStr()),aptsOcultos:{},mesRes:mesDe(hoyStr()),filtroRes:'proximas',aptRes:'',mesGas:mesDe(hoyStr()),mesDash:mesDe(hoyStr()),aptDash:''};
+var ls={get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}},set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}},del:function(k){try{localStorage.removeItem(k);}catch(e){}}};
+try{var u0=JSON.parse(ls.get(UI_LS)||'null');if(u0)Object.keys(u0).forEach(function(k){if(k in UI)UI[k]=u0[k];});}catch(e){}
+function guardarUI(){ls.set(UI_LS,JSON.stringify({tab:UI.tab,aptDash:UI.aptDash,aptsOcultos:UI.aptsOcultos}));}
+window.__vista=function(){return UI;};
+function arriba(m){if(!SHELL||OFF)return;try{window.top.postMessage(m,SHELL_ORIGEN);}catch(e){}}
+
+function aplicarTema(t){document.documentElement.setAttribute('data-tema',t);document.getElementById('btnTema').innerHTML=ico(t==='dark'?'luz':'luna');}
+var TEMA=ls.get('hospedaje.tema')||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+aplicarTema(TEMA);
+
+function api(fn){
+  var args=[].slice.call(arguments,1);
+  return new Promise(function(ok,mal){
+    if(OFF||typeof google==='undefined'||!google.script||!google.script.run){mal(new Error('Sin conexión.'));return;}
+    var r=google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){mal(e instanceof Error?e:new Error(String(e&&e.message||e)));});
+    r[fn].apply(r,args);
+  });
+}
+function recibir(d){D=d;soloVer=false;cargando=false;ls.set(DATOS_LS,JSON.stringify({guardado:new Date().toISOString(),datos:d}));arriba({hospedaje:'snap',snap:{datos:d,guardado:new Date().toISOString()}});pintar();listo();}
+function leerLocal(){try{var c=JSON.parse(ls.get(DATOS_LS)||'null');if(c&&c.datos){cacheFecha=c.guardado;return c.datos;}}catch(e){}return null;}
+function listo(){if(OFF||listo.ya)return;listo.ya=true;arriba({hospedaje:'ready'});}
+
+/* ================= Arranque y clave ================= */
+/* Copia de la pantalla para usar sin internet: nunca lleva la clave */
+var HTML_INICIAL='<!DOCTYPE html>'+document.documentElement.outerHTML.replace(/var CLAVE_URL = [^\n]*/,'var CLAVE_URL = "", SHELL_URL = true;');
+function iniciar(){
+  document.getElementById('logo').innerHTML=ico('casa');
+  if(OFF){D=OFF.datos;soloVer=true;cacheFecha=OFF.guardado||'';pintar();return;}
+  CLAVE=CLAVE_URL||ls.get(CLAVE_LS)||'';
+  if(CLAVE_URL)ls.set(CLAVE_LS,CLAVE_URL);
+  var local=CLAVE?leerLocal():null;
+  if(local){D=local;soloVer=true;cargando=true;pintar();}
+  api('estadoClave',CLAVE).then(function(est){
+    if(!est.hayClave){pantallaClave(true);listo();return;}
+    if(!est.valida){ls.del(CLAVE_LS);D=null;pantallaClave(false);listo();return;}
+    arriba({hospedaje:'cred',k:CLAVE});
+    arriba({hospedaje:'html',html:HTML_INICIAL});
+    return api('obtenerDatos',CLAVE).then(recibir);
+  }).catch(function(e){
+    cargando=false;
+    if(D){soloVer=true;pintar();}else{document.getElementById('vista').innerHTML='<div class="card login">'+'<div class="lead">'+ico('sinred')+'</div><h2>Sin conexión</h2><p>'+esc(e.message||'No se pudo abrir la base de datos.')+'</p><button class="btn primary" type="button" onclick="location.reload()">'+ico('sync','sm')+'Reintentar</button></div>';}
+    listo();
+  });
+}
+function pantallaClave(nueva){
+  document.getElementById('tabs').hidden=true;document.getElementById('btnSync').hidden=true;document.getElementById('aviso').innerHTML='';
+  document.getElementById('vista').innerHTML='<form class="card login" id="fClave"><div class="lead">'+ico(nueva?'escudo':'llave')+'</div><h2>'+(nueva?'Crea tu clave':'Bienvenida')+'</h2><p>'+(nueva?'Es la primera vez. Esta clave protege las reservas y los datos de los huéspedes.':'Escribe tu clave de administradora para entrar.')+'</p>'+
+    campo('k1','Clave','llave','<input id="k1" type="password" autocomplete="'+(nueva?'new-password':'current-password')+'">',true)+
+    (nueva?campo('k2','Repite la clave','llave','<input id="k2" type="password" autocomplete="new-password">',true,'Mínimo 6 caracteres.'):'')+
+    '<button class="btn primary" type="submit" data-cargando="Entrando…" style="width:100%;justify-content:center;height:38px">'+ico('entrada','sm')+'<span>'+(nueva?'Crear y entrar':'Entrar')+'</span></button></form>';
+  var f=document.getElementById('fClave');
+  f.addEventListener('submit',function(e){
+    e.preventDefault();var k=val('k1'),b=f.querySelector('button');
+    if(nueva&&(k.length<6||k!==val('k2'))){document.getElementById('f_k2').classList.add('err');toast(k.length<6?'Mínimo 6 caracteres.':'Las claves no coinciden.');return;}
+    if(!k){document.getElementById('f_k1').classList.add('err');return;}
+    ocupado(b,true);
+    var p=nueva?api('crearClave',k):api('obtenerDatos',k);
+    p.then(function(d){CLAVE=k;ls.set(CLAVE_LS,k);arriba({hospedaje:'cred',k:k});arriba({hospedaje:'html',html:HTML_INICIAL});recibir(d);})
+     .catch(function(x){ocupado(b,false);document.getElementById('f_k1').classList.add('err');toast(/CLAVE_MALA/.test(x.message)?'Clave incorrecta.':x.message);});
+  });
+}
+
+/* ================= Pintado ================= */
+var TABS=[['calendario','Calendario','calendario'],['reservas','Reservas','lista'],['dashboard','Dashboard','grafica'],['gastos','Gastos','billetera'],['ajustes','Ajustes','ajustes']];
+function pintar(){
+  if(!D)return;
+  var tabs=document.getElementById('tabs');tabs.hidden=false;
+  tabs.innerHTML=TABS.map(function(t){return '<button type="button" data-tab="'+t[0]+'" class="'+(UI.tab===t[0]?'on':'')+'">'+ico(t[2])+'<span>'+t[1]+'</span></button>';}).join('');
+  document.getElementById('syncTxt').textContent=D.ultimaSincronizacion?'Calendarios leídos '+fechaHora(D.ultimaSincronizacion):'';
+  var bs=document.getElementById('btnSync');bs.hidden=!!OFF;
+  if(!bs.dataset.ocupado)bs.innerHTML=ico('sync','sm')+'<span>Sincronizar</span>';
+  var av='';
+  if(soloVer&&cargando){av='<div class="banner info"><span class="spin"></span><div>Cargando lo más reciente…</div></div>';}
+  else if(soloVer){var cf=OFF&&OFF.cargando?'Actualizando…':'Sin conexión. Estás viendo la copia guardada'+(cacheFecha?' del '+fechaHora(new Date(cacheFecha).toLocaleString('sv-SE',{timeZone:'America/Bogota'}).replace(' ','T')):'')+'. Para guardar cambios se necesita internet.';av='<div class="banner warn">'+ico('sinred')+'<div>'+cf+'</div></div>';}
+  var errs=(D.calendarios||[]).filter(function(c){return c.ultimoError;});
+  if(errs.length&&!soloVer)av+='<div class="banner danger">'+ico('alerta')+'<div>'+errs.length+(errs.length>1?' calendarios no se pudieron leer':' calendario no se pudo leer')+' en la última sincronización. <a href="#" data-ir="ajustes">Revisar en Ajustes</a></div></div>';
+  document.getElementById('aviso').innerHTML=av;
+  ({calendario:vCalendario,reservas:vReservas,dashboard:vDashboard,gastos:vGastos,ajustes:vAjustes}[UI.tab]||vCalendario)(document.getElementById('vista'));
+}
+function apts(){return D.apartamentos||[];}
+function aptsActivos(){return apts().filter(function(a){return a.activo!=='no';});}
+function aptPorId(id){return apts().filter(function(a){return a.id===id;})[0];}
+function nombreApt(id){var a=aptPorId(id);return a?a.nombre:'General';}
+function colorApt(id){var a=aptPorId(id);return a&&a.color||'#8E2469';}
+function abonosDe(uid){return (D.abonos||[]).filter(function(a){return a.uid===uid;}).sort(function(a,b){return a.fecha<b.fecha?-1:1;});}
+function abonado(uid){return abonosDe(uid).reduce(function(s,a){return s+num(a.monto);},0);}
+function saldo(r){return num(r.total)-abonado(r.uid);}
+function pillPago(r){
+  if(r.tipo==='bloqueo')return '<span class="pill">'+ico('candado','sm')+'Bloqueo</span>';
+  if(r.estado==='cancelada')return '<span class="pill danger">Cancelada</span>';
+  if(!num(r.total))return '<span class="pill warn">Sin valor</span>';
+  var s=saldo(r);
+  return s<=0?'<span class="pill ok">'+ico('guardar','sm')+'Pagada</span>':'<span class="pill brand">Saldo '+plata(s)+'</span>';
+}
+function choques(){
+  var rs=(D.reservas||[]).filter(cuenta),set={},pares=[];
+  for(var i=0;i<rs.length;i++)for(var j=i+1;j<rs.length;j++){var a=rs[i],b=rs[j];if(a.aptId===b.aptId&&a.inicio<b.fin&&b.inicio<a.fin){set[a.uid]=1;set[b.uid]=1;pares.push([a,b]);}}
+  return {set:set,pares:pares};
+}
+
+/* ================= Calendario mensual ================= */
+function vCalendario(v){
+  var m=UI.mesCal, ini=m+'-01', n=diasMes(m), hoy=hoyStr(), ch=choques();
+  var vis=aptsActivos().filter(function(a){return !UI.aptsOcultos[a.id];});
+  var h='<div class="bar"><div class="month"><button class="btn icon" type="button" data-mes-cal="-1" aria-label="Mes anterior">'+ico('izq')+'</button><b>'+nombreMes(m)+'</b><button class="btn icon" type="button" data-mes-cal="1" aria-label="Mes siguiente">'+ico('der')+'</button></div>'+
+    '<button class="btn" type="button" data-mes-cal="0">'+ico('hoy','sm')+'Hoy</button><div class="grow"></div>'+
+    '<div class="chips">'+aptsActivos().map(function(a){return '<button type="button" class="chip'+(UI.aptsOcultos[a.id]?' off':'')+'" data-ver-apt="'+esc(a.id)+'"><i class="dot" style="background:'+esc(a.color||'#8E2469')+'"></i>'+esc(a.nombre)+'</button>';}).join('')+'</div>'+
+    (soloVer?'':'<button class="btn primary" type="button" data-nueva-res>'+ico('mas','sm')+'Nuevo</button>')+'</div>';
+  var fut=ch.pares.filter(function(p){return p[0].fin>hoy&&p[1].fin>hoy;});
+  if(fut.length)h+='<div class="banner danger">'+ico('alerta')+'<div><b>Posible doble reserva.</b> '+fut.map(function(p){return esc(nombreApt(p[0].aptId))+': '+esc(p[0].plataforma)+' y '+esc(p[1].plataforma)+' desde el '+fechaC(p[0].inicio>p[1].inicio?p[0].inicio:p[1].inicio);}).join(' · ')+'</div></div>';
+  if(!aptsActivos().length){v.innerHTML=h+'<div class="card empty">'+ico('casa')+'<div>Aún no hay apartamentos.</div><div class="small" style="margin:6px 0 14px">Agrégalos en Ajustes con los enlaces de calendario de cada uno.</div><button class="btn primary" type="button" data-ir="ajustes">'+ico('ajustes','sm')+'Ir a Ajustes</button></div>';return;}
+  var desfase=(diaSem(ini)+6)%7, inicioGrid=sumarDias(ini,-desfase), semanas=Math.ceil((desfase+n)/7);
+  var orden={};vis.forEach(function(a,i){orden[a.id]=i;});
+  var activas=(D.reservas||[]).filter(function(r){return r.estado==='activa'&&r.tipo!=='espejo'&&r.aptId in orden;});
+  var cal='<div class="card cal"><div class="cal-head">'+SEMANA.map(function(d){return '<div>'+d+'</div>';}).join('')+'</div>';
+  for(var w=0;w<semanas;w++){
+    var d0=sumarDias(inicioGrid,w*7), d6=sumarDias(d0,6), bg='', nums='';
+    for(var i=0;i<7;i++){var f=sumarDias(d0,i),fuera=mesDe(f)!==m,esHoy=f===hoy;
+      bg+='<div class="'+(fuera?'fuera':'')+(esHoy?' hoy':'')+'"></div>';
+      nums+='<div class="num'+(fuera?' fuera':'')+(esHoy?' hoy':'')+'" style="grid-column:'+(i+1)+'"><span>'+(+f.slice(8))+'</span></div>';}
+    // una línea (o más si se cruzan) por apartamento, en el orden de los apartamentos
+    var ev=activas.filter(function(r){return r.inicio<=d6&&sumarDias(r.fin,-1)>=d0;}).sort(function(a,b){return orden[a.aptId]-orden[b.aptId]||(a.inicio<b.inicio?-1:1);});
+    var filas=[], carriles={};
+    ev.forEach(function(r){
+      var ini2=r.inicio<d0?d0:r.inicio, ult=sumarDias(r.fin,-1), fin2=ult>d6?d6:ult;
+      var lanes=carriles[r.aptId]||(carriles[r.aptId]=[]), li=-1;
+      for(var k=0;k<lanes.length;k++){if(lanes[k].hasta<ini2){li=k;break;}}
+      if(li<0){lanes.push({hasta:'',fila:null});li=lanes.length-1;}
+      lanes[li].hasta=fin2;
+      r._ini=ini2;r._fin=fin2;r._lane=li;
+    });
+    var filaN=2;
+    vis.forEach(function(a){(carriles[a.id]||[]).forEach(function(l){l.fila=filaN++;});});
+    var barras=ev.map(function(r){
+      var c0=difDias(d0,r._ini)+1, span=difDias(r._ini,r._fin)+1, l=carriles[r.aptId][r._lane];
+      var cutL=r.inicio<d0, cutR=sumarDias(r.fin,-1)>d6;
+      var et=r.tipo==='bloqueo'?'Bloqueado':(r.huesped||r.plataforma);
+      var fueraMes=mesDe(r._fin)!==m&&mesDe(r._ini)!==m;
+      return '<button type="button" class="res'+(r.tipo==='bloqueo'?' bloqueo':'')+(ch.set[r.uid]?' choque':'')+(cutL?' cut-l':'')+(cutR?' cut-r':'')+(fueraMes?' fuera':'')+'" data-res="'+esc(r.uid)+'" style="grid-column:'+c0+' / span '+span+';grid-row:'+l.fila+';background-color:'+esc(colorApt(r.aptId))+'" title="'+esc(nombreApt(r.aptId)+' · '+r.plataforma+' · '+fechaC(r.inicio)+' al '+fechaC(r.fin))+'"><span class="pl">'+letraP(r.plataforma)+'</span><span class="txt">'+esc(et)+'</span></button>';
+    }).join('');
+    cal+='<div class="wk"><div class="wk-bg">'+bg+'</div><div class="wk-grid">'+nums+barras+'</div></div>';
+  }
+  cal+='</div>';
+  v.innerHTML=h+cal+'<div class="two">'+movimientos()+'<div class="card pad small muted" style="align-self:start"><div class="h2">'+ico('etiqueta')+'Cómo leer el calendario</div>Cada apartamento va en su propia línea y con su color. La letra dice de dónde viene la reserva: <b>A</b> Airbnb, <b>B</b> Booking, <b>D</b> directa. Las rayas son fechas bloqueadas. Toca una reserva para ver el huésped, los abonos y el comprobante.</div></div>';
+}
+function movimientos(){
+  var hoy=hoyStr(), hasta=sumarDias(hoy,7), ev=[];
+  (D.reservas||[]).filter(cuenta).forEach(function(r){
+    if(r.inicio>=hoy&&r.inicio<=hasta)ev.push({f:r.inicio,t:'entra',r:r});
+    if(r.fin>=hoy&&r.fin<=hasta)ev.push({f:r.fin,t:'sale',r:r});
+  });
+  ev.sort(function(a,b){return a.f<b.f?-1:a.f>b.f?1:(a.t==='sale'?-1:1);});
+  return '<div class="card"><div class="sec-h"><h3>'+ico('calendario')+'Entradas y salidas · próximos 7 días</h3></div><div class="list">'+(ev.length?ev.map(function(e){
+    return '<button type="button" class="item" data-res="'+esc(e.r.uid)+'"><div class="lead" style="background:'+esc(colorApt(e.r.aptId))+'">'+ico(e.t==='entra'?'entrada':'salida')+'</div><div class="main"><b>'+(e.t==='entra'?'Entra ':'Sale ')+esc(e.r.huesped||'huésped de '+e.r.plataforma)+'</b><span>'+esc(nombreApt(e.r.aptId))+' · '+(e.f===hoy?'hoy':fechaL(e.f).split(',')[0]+' '+fechaC(e.f))+'</span></div><div class="end">'+(e.t==='entra'?pillPago(e.r):'')+'</div></button>';
+  }).join(''):'<div class="empty small">Nada en los próximos 7 días.</div>')+'</div></div>';
+}
+
+/* ================= Reservas ================= */
+function vReservas(v){
+  var hoy=hoyStr(), f=UI.filtroRes;
+  var rs=(D.reservas||[]).filter(function(r){return r.tipo!=='espejo'&&(!UI.aptRes||r.aptId===UI.aptRes);});
+  var porInicio=function(a,b){return a.inicio<b.inicio?-1:1;};
+  var pend=function(r){return cuenta(r)&&num(r.total)&&saldo(r)>0;};
+  var sinv=function(r){return cuenta(r)&&!num(r.total)&&r.inicio<=sumarDias(hoy,60);};
+  if(f==='proximas')rs=rs.filter(function(r){return cuenta(r)&&r.fin>=hoy;}).sort(porInicio);
+  else if(f==='mes')rs=rs.filter(function(r){return cuenta(r)&&mesDe(r.inicio)===UI.mesRes;}).sort(porInicio);
+  else if(f==='saldo')rs=rs.filter(pend).sort(porInicio);
+  else if(f==='sinvalor')rs=rs.filter(sinv).sort(porInicio);
+  else if(f==='bloqueos')rs=rs.filter(function(r){return r.estado==='activa'&&r.tipo==='bloqueo'&&r.fin>=hoy;}).sort(porInicio);
+  else rs=rs.filter(function(r){return r.estado==='cancelada';}).sort(function(a,b){return a.inicio>b.inicio?-1:1;});
+  var todas=(D.reservas||[]).filter(function(r){return !UI.aptRes||r.aptId===UI.aptRes;});
+  var nP=todas.filter(pend).length, nS=todas.filter(sinv).length;
+  var chips=[['proximas','Próximas','calendario'],['mes','Por mes','luna'],['saldo','Con saldo'+(nP?' ('+nP+')':''),'abono'],['sinvalor','Sin valor'+(nS?' ('+nS+')':''),'moneda'],['bloqueos','Bloqueos','candado'],['canceladas','Canceladas','cerrar']];
+  var h='<div class="bar"><div class="chips">'+chips.map(function(c){return '<button type="button" class="chip'+(f===c[0]?' on':'')+'" data-filtro-res="'+c[0]+'">'+ico(c[2],'sm')+c[1]+'</button>';}).join('')+'</div><div class="grow"></div>'+
+    '<select class="sel" id="aptRes"><option value="">Todos los apartamentos</option>'+apts().map(function(a){return '<option value="'+esc(a.id)+'"'+(UI.aptRes===a.id?' selected':'')+'>'+esc(a.nombre)+'</option>';}).join('')+'</select>'+
+    (soloVer?'':'<button class="btn primary" type="button" data-nueva-res>'+ico('mas','sm')+'Nuevo</button>')+'</div>';
+  if(f==='mes')h+='<div class="bar"><div class="month"><button class="btn icon" type="button" data-mes-res="-1">'+ico('izq')+'</button><b>'+nombreMes(UI.mesRes)+'</b><button class="btn icon" type="button" data-mes-res="1">'+ico('der')+'</button></div></div>';
+  if(!rs.length){v.innerHTML=h+'<div class="card empty">'+ico('lista')+'<div>No hay reservas aquí.</div></div>';return;}
+  var ch=choques().set;
+  v.innerHTML=h+'<div class="card list">'+rs.map(function(r){
+    var bloq=r.tipo==='bloqueo';
+    return '<button type="button" class="item" data-res="'+esc(r.uid)+'"><div class="lead" style="background:'+esc(colorApt(r.aptId))+(bloq?';opacity:.6':'')+'">'+ico(bloq?'candado':'cama')+'</div>'+
+      '<div class="main"><b>'+esc(r.huesped||(bloq?'Fechas bloqueadas':'Huésped de '+r.plataforma))+'</b><span>'+esc(nombreApt(r.aptId))+' · '+fechaC(r.inicio)+' al '+fechaC(r.fin)+' · '+noches(r)+(noches(r)===1?' noche':' noches')+' · '+esc(r.plataforma)+(r.codigo?' · '+esc(r.codigo):'')+'</span></div>'+
+      '<div class="end">'+(num(r.total)?'<b>'+plata(r.total)+'</b>':'')+(ch[r.uid]?'<span class="pill danger">'+ico('alerta','sm')+'Se cruza</span>':pillPago(r))+'</div></button>';
+  }).join('')+'</div>';
+}
+
+/* ================= Dashboard ================= */
+function calcular(m,aptId){
+  var ini=m+'-01', n=diasMes(m), fin=sumarDias(ini,n), lista_=aptId?[aptPorId(aptId)].filter(Boolean):aptsActivos();
+  var por={}, T={ing:0,com:0,gas:0,adm:0,noches:0,nochesV:0,res:0,cobrado:0,porCobrar:0,dispon:n*lista_.length}, plat={};
+  lista_.forEach(function(a){por[a.id]={a:a,ing:0,com:0,gas:0,adm:0,noches:0,res:0};});
+  (D.reservas||[]).filter(cuenta).forEach(function(r){
+    var o=por[r.aptId];if(!o)return;
+    var nm=difDias(r.inicio>ini?r.inicio:ini,r.fin<fin?r.fin:fin);if(nm>0)o.noches+=nm;
+    if(mesDe(r.inicio)===m){o.ing+=num(r.total);o.com+=num(r.comision);o.res++;if(num(r.total))T.nochesV+=noches(r);
+      var p=plat[r.plataforma]||(plat[r.plataforma]={ing:0,com:0,res:0});p.ing+=num(r.total);p.com+=num(r.comision);p.res++;
+      if(num(r.total))T.porCobrar+=Math.max(0,saldo(r));}
+  });
+  (D.abonos||[]).forEach(function(a){if(mesDe(a.fecha)!==m)return;var r=(D.reservas||[]).filter(function(x){return x.uid===a.uid;})[0];if(r&&por[r.aptId])T.cobrado+=num(a.monto);});
+  var gen=0;
+  (D.gastos||[]).filter(function(g){return mesDe(g.fecha)===m;}).forEach(function(g){if(por[g.aptId])por[g.aptId].gas+=num(g.monto);else if(!aptId)gen+=num(g.monto);});
+  Object.keys(por).forEach(function(k){var o=por[k];o.adm=Math.round(Math.max(0,o.ing-o.com)*numDec(o.a.administracion)/100);o.neto=o.ing-o.com-o.gas-o.adm;
+    T.ing+=o.ing;T.com+=o.com;T.gas+=o.gas;T.adm+=o.adm;T.noches+=o.noches;T.res+=o.res;});
+  T.gas+=gen;T.general=gen;T.neto=T.ing-T.com-T.gas-T.adm;T.ocup=T.dispon?T.noches/T.dispon*100:0;T.tarifa=T.nochesV?T.ing/T.nochesV:0;
+  return {T:T,por:por,plat:plat,n:n};
+}
+function kpi(i,k,v,s,hero){return '<div class="card kpi'+(hero?' hero':'')+'"><div class="k">'+ico(i,'sm')+k+'</div><div class="v">'+v+'</div><div class="s">'+(s||'&nbsp;')+'</div></div>';}
+function graf6(m,aptId){
+  var meses=[];for(var i=5;i>=0;i--)meses.push(mesSum(m,-i));
+  var ds=meses.map(function(mm){var t=calcular(mm,aptId).T;return {m:mm,a:aptId?t.neto:t.ing-t.com,b:t.gas};});
+  var max=Math.max.apply(null,ds.map(function(d){return Math.max(d.a,d.b);}).concat([1]));
+  return '<div class="card pad"><div class="h2">'+ico('grafica')+'Últimos 6 meses</div><div class="chips small muted" style="gap:14px;margin-bottom:4px"><span><i class="dot" style="background:var(--brand)"></i> '+(aptId?'Para el dueño':'Ingresos netos')+'</span><span><i class="dot" style="background:#C9A14A"></i> Gastos</span></div><div class="bars">'+
+    ds.map(function(d){return '<div class="m" title="'+esc(nombreMes(d.m)+': '+plata(d.a)+' · gastos '+plata(d.b))+'"><div class="cols"><i style="height:'+(Math.max(0,d.a)/max*100)+'%;background:var(--brand)"></i><i style="height:'+(d.b/max*100)+'%;background:#C9A14A"></i></div><span>'+MES_C[+d.m.slice(5,7)-1]+'</span></div>';}).join('')+'</div></div>';
+}
+function vDashboard(v){
+  var m=UI.mesDash, aid=UI.aptDash&&aptPorId(UI.aptDash)?UI.aptDash:'';
+  var h='<div class="bar"><div class="chips"><button type="button" class="chip'+(aid?'':' on')+'" data-dash="">'+ico('grafica','sm')+'General</button>'+aptsActivos().map(function(a){return '<button type="button" class="chip'+(aid===a.id?' on':'')+'" data-dash="'+esc(a.id)+'"><i class="dot" style="background:'+esc(a.color||'#8E2469')+'"></i>'+esc(a.nombre)+'</button>';}).join('')+'</div><div class="grow"></div>'+
+    '<div class="month"><button class="btn icon" type="button" data-mes-dash="-1">'+ico('izq')+'</button><b>'+nombreMes(m)+'</b><button class="btn icon" type="button" data-mes-dash="1">'+ico('der')+'</button></div></div>';
+  var C=calcular(m,aid), T=C.T;
+  var falta=(D.reservas||[]).filter(function(r){return cuenta(r)&&mesDe(r.inicio)===m&&!num(r.total)&&(!aid||r.aptId===aid);}).length;
+  if(falta)h+='<div class="banner warn">'+ico('moneda')+'<div>'+falta+(falta>1?' reservas de este mes no tienen valor':' reserva de este mes no tiene valor')+', así que los ingresos salen incompletos. <a href="#" data-ver-sinvalor>Anotarlos</a></div></div>';
+  if(aid){
+    var a=aptPorId(aid), o=C.por[aid];
+    h+='<div class="card owner"><div class="lead" style="background:'+esc(a.color||'#8E2469')+'">'+ico('casa')+'</div><div style="flex:1;min-width:0"><h3>'+esc(a.nombre)+'</h3><p>'+(a.dueno?'Dueño: '+esc(a.dueno):'Sin dueño anotado')+(a.telefonoDueno?' · '+esc(a.telefonoDueno):'')+(numDec(a.administracion)?' · Administración '+pct(numDec(a.administracion)):'')+'</p></div>'+(soloVer?'':'<button class="btn" type="button" data-apt="'+esc(aid)+'">'+ico('editar','sm')+'Editar</button>')+'</div>';
+    h+='<div class="kpis">'+
+      kpi('tendencia','Para el dueño',plata(o.neto),'Ingresos menos comisiones, gastos y administración',true)+
+      kpi('moneda','Ingresos',plata(o.ing),o.res+(o.res===1?' reserva':' reservas'))+
+      kpi('porcentaje','Comisión plataformas',plata(o.com),o.ing?pct(o.com/o.ing*100)+' de los ingresos':'')+
+      kpi('billetera','Gastos',plata(o.gas),'')+
+      kpi('llave','Administración',plata(o.adm),numDec(a.administracion)?pct(numDec(a.administracion))+' de lo neto':'Sin porcentaje')+
+      kpi('cama','Ocupación',pct(C.n?o.noches/C.n*100:0),o.noches+' de '+C.n+' noches')+
+      kpi('luna','Tarifa promedio',plata(T.tarifa),'por noche')+
+      kpi('abono','Por cobrar',plata(T.porCobrar),'Cobrado en el mes '+plata(T.cobrado))+'</div>';
+    var rsM=(D.reservas||[]).filter(function(r){return cuenta(r)&&r.aptId===aid&&mesDe(r.inicio)===m;}).sort(function(x,y){return x.inicio<y.inicio?-1:1;});
+    var gsM=(D.gastos||[]).filter(function(g){return g.aptId===aid&&mesDe(g.fecha)===m;});
+    var lr='<div class="card"><div class="sec-h"><h3>'+ico('cama')+'Reservas del mes</h3></div><div class="list">'+(rsM.length?rsM.map(function(r){return '<button type="button" class="item" data-res="'+esc(r.uid)+'"><div class="main"><b>'+esc(r.huesped||'Huésped de '+r.plataforma)+'</b><span>'+fechaC(r.inicio)+' al '+fechaC(r.fin)+' · '+noches(r)+' noches · '+esc(r.plataforma)+'</span></div><div class="end">'+(num(r.total)?'<b>'+plata(r.total)+'</b>':'')+pillPago(r)+'</div></button>';}).join(''):'<div class="empty small">Sin reservas con entrada en este mes.</div>')+'</div>'+
+      (gsM.length?'<div class="sub-h">Gastos</div>'+gsM.map(function(g){return '<button type="button" class="item" data-gasto="'+esc(g.id)+'"><div class="main"><b>'+esc(g.categoria)+'</b><span>'+fechaC(g.fecha)+(g.descripcion?' · '+esc(g.descripcion):'')+'</span></div><div class="end"><b>'+plata(g.monto)+'</b></div></button>';}).join(''):'')+'</div>';
+    v.innerHTML=h+'<div class="two" style="margin-top:0">'+lr+graf6(m,aid)+'</div>';
+    return;
+  }
+  h+='<div class="kpis">'+
+    kpi('tendencia','Ganancia del mes',plata(T.neto),T.ing?pct(T.neto/T.ing*100)+' de margen':'',true)+
+    kpi('moneda','Ingresos',plata(T.ing),T.res+(T.res===1?' reserva':' reservas'))+
+    kpi('porcentaje','Comisión plataformas',plata(T.com),T.ing?pct(T.com/T.ing*100)+' de los ingresos':'')+
+    kpi('billetera','Gastos',plata(T.gas),T.general?plata(T.general)+' generales':'')+
+    kpi('llave','Administración',plata(T.adm),'según el % de cada apartamento')+
+    kpi('cama','Ocupación',pct(T.ocup),T.noches+' de '+T.dispon+' noches')+
+    kpi('luna','Tarifa promedio',plata(T.tarifa),'por noche')+
+    kpi('abono','Por cobrar',plata(T.porCobrar),'Cobrado en el mes '+plata(T.cobrado))+'</div>';
+  var filas=Object.keys(C.por).map(function(k){var o=C.por[k],oc=C.n?o.noches/C.n*100:0;return '<tr data-dash="'+esc(k)+'" style="cursor:pointer"><td><i class="dot" style="background:'+esc(o.a.color||'#8E2469')+';margin-right:7px"></i>'+esc(o.a.nombre)+'</td><td><span style="display:inline-flex;align-items:center;gap:8px"><span class="occ"><i style="width:'+Math.min(100,oc)+'%"></i></span>'+pct(oc)+'</span></td><td>'+plata(o.ing)+'</td><td>'+plata(o.com)+'</td><td>'+plata(o.gas)+'</td><td>'+plata(o.adm)+'</td><td><b>'+plata(o.neto)+'</b></td></tr>';}).join('');
+  if(T.general)filas+='<tr><td class="muted">Gastos generales</td><td></td><td></td><td></td><td>'+plata(T.general)+'</td><td></td><td><b>'+plata(-T.general)+'</b></td></tr>';
+  var tabla='<div class="card"><div class="sec-h"><h3>'+ico('casa')+'Por apartamento</h3><span class="small muted">Toca uno para ver su dashboard</span></div><div class="scroll"><table class="t"><thead><tr><th>Apartamento</th><th>Ocupación</th><th>Ingresos</th><th>Comisión</th><th>Gastos</th><th>Admin.</th><th>Para el dueño</th></tr></thead><tbody>'+filas+'</tbody><tfoot><tr><td>Total</td><td>'+pct(T.ocup)+'</td><td>'+plata(T.ing)+'</td><td>'+plata(T.com)+'</td><td>'+plata(T.gas)+'</td><td>'+plata(T.adm)+'</td><td>'+plata(T.neto)+'</td></tr></tfoot></table></div></div>';
+  var pk=Object.keys(C.plat);
+  var tp='<div class="card pad"><div class="h2">'+ico('etiqueta')+'Por plataforma</div>'+(pk.length?'<table class="t"><thead><tr><th>Plataforma</th><th>Reservas</th><th>Ingresos</th><th>Neto</th></tr></thead><tbody>'+pk.map(function(p){var o=C.plat[p];return '<tr><td>'+esc(p)+'</td><td>'+o.res+'</td><td>'+plata(o.ing)+'</td><td>'+plata(o.ing-o.com)+'</td></tr>';}).join('')+'</tbody></table>':'<div class="small muted">Sin reservas con entrada en este mes.</div>')+'</div>';
+  v.innerHTML=h+tabla+'<div class="two">'+graf6(m,'')+tp+'</div><p class="small muted" style="margin-top:10px">Los ingresos de cada reserva cuentan en el mes en que entra el huésped. La ocupación cuenta las noches de cada mes.</p>';
+}
+
+/* ================= Gastos ================= */
+function vGastos(v){
+  var m=UI.mesGas, gs=(D.gastos||[]).filter(function(g){return mesDe(g.fecha)===m;}).sort(function(a,b){return a.fecha<b.fecha?1:-1;});
+  var tot=gs.reduce(function(s,g){return s+num(g.monto);},0);
+  var h='<div class="bar"><div class="month"><button class="btn icon" type="button" data-mes-gas="-1">'+ico('izq')+'</button><b>'+nombreMes(m)+'</b><button class="btn icon" type="button" data-mes-gas="1">'+ico('der')+'</button></div><div class="grow"></div><span class="pill brand">Total '+plata(tot)+'</span>'+(soloVer?'':'<button class="btn primary" type="button" data-nuevo-gasto>'+ico('mas','sm')+'Nuevo</button>')+'</div>';
+  if(!gs.length){v.innerHTML=h+'<div class="card empty">'+ico('billetera')+'<div>No hay gastos en este mes.</div></div>';return;}
+  v.innerHTML=h+'<div class="card list">'+gs.map(function(g){return '<button type="button" class="item" data-gasto="'+esc(g.id)+'"><div class="lead" style="background:'+esc(g.aptId?colorApt(g.aptId):'#7D6A77')+'">'+ico('etiqueta')+'</div><div class="main"><b>'+esc(g.categoria)+(g.descripcion?' · '+esc(g.descripcion):'')+'</b><span>'+fechaC(g.fecha)+' · '+esc(nombreApt(g.aptId))+'</span></div><div class="end"><b>'+plata(g.monto)+'</b></div></button>';}).join('')+'</div>';
+}
+
+/* ================= Ajustes ================= */
+function vAjustes(v){
+  var cals=D.calendarios||[], a=D.ajustes||{};
+  var ha='<div class="card"><div class="sec-h"><h3>'+ico('casa')+'Apartamentos</h3>'+(soloVer?'':'<button class="btn primary" type="button" data-nuevo-apt>'+ico('mas','sm')+'Nuevo</button>')+'</div><div class="list">'+
+    (apts().length?apts().map(function(x){var nc=cals.filter(function(c){return c.aptId===x.id;}).length;return '<button type="button" class="item" data-apt="'+esc(x.id)+'"><div class="lead" style="background:'+esc(x.color||'#8E2469')+'">'+ico('casa')+'</div><div class="main"><b>'+esc(x.nombre)+'</b><span>'+(x.dueno?'Dueño: '+esc(x.dueno)+' · ':'')+nc+(nc===1?' calendario':' calendarios')+(x.activo==='no'?' · oculto':'')+'</span></div><div class="end">'+ico('der','sm')+'</div></button>';}).join(''):'<div class="empty small">Agrega cada apartamento.</div>')+'</div></div>';
+  var hc='<div class="card"><div class="sec-h"><h3>'+ico('enlace')+'Calendarios de Airbnb y Booking</h3>'+(soloVer?'':'<button class="btn primary" type="button" data-nuevo-cal'+(apts().length?'':' disabled')+'>'+ico('mas','sm')+'Nuevo</button>')+'</div><div class="list">'+
+    (cals.length?apts().map(function(x){var cs=cals.filter(function(c){return c.aptId===x.id;});if(!cs.length)return '';return '<div class="sub-h">'+esc(x.nombre)+'</div>'+cs.map(function(c){var est=c.ultimoError?'<span class="pill danger">'+ico('alerta','sm')+'No se pudo leer</span>':c.ultimaLectura?'<span class="pill ok">'+ico('guardar','sm')+fechaHora(c.ultimaLectura)+'</span>':'<span class="pill">Sin leer</span>';return '<button type="button" class="item" data-cal="'+esc(c.id)+'"><div class="lead" style="background:'+esc(x.color||'#8E2469')+'"><b style="font-size:13px">'+letraP(c.plataforma)+'</b></div><div class="main"><b>'+esc(c.plataforma)+'</b><span>'+esc(c.url.replace(/^https:\/\//,'').slice(0,44))+'…</span></div><div class="end">'+est+'</div></button>';}).join('');}).join(''):'<div class="empty small">Pega el enlace de exportación de calendario de cada anuncio. Un apartamento puede tener varios.</div>')+'</div></div>';
+  var hn='<div class="card pad"><div class="h2">'+ico('pdf')+'Datos del comprobante</div><p class="small muted" style="margin:-4px 0 12px">Así sale el encabezado y el pie del PDF que se le comparte al huésped.</p>'+
+    campo('aj_negocioNombre','Nombre del hospedaje','casa',inp('aj_negocioNombre',a.negocioNombre),false)+
+    '<div class="row2">'+campo('aj_negocioTelefono','WhatsApp o teléfono','telefono',inp('aj_negocioTelefono',a.negocioTelefono,'inputmode="tel"'),false)+campo('aj_negocioCorreo','Correo','correo',inp('aj_negocioCorreo',a.negocioCorreo,'inputmode="email"'),false)+'</div>'+
+    '<div class="row3">'+campo('aj_negocioCiudad','Ciudad','ubicacion',inp('aj_negocioCiudad',a.negocioCiudad),false)+campo('aj_horaEntrada','Hora de entrada','entrada',inp('aj_horaEntrada',a.horaEntrada),false)+campo('aj_horaSalida','Hora de salida','salida',inp('aj_horaSalida',a.horaSalida),false)+'</div>'+
+    campo('aj_notaComprobante','Nota al pie','nota','<textarea id="aj_notaComprobante">'+esc(a.notaComprobante)+'</textarea>',false)+
+    (soloVer?'':'<div class="btnrow" style="justify-content:flex-end">'+botonAj()+'</div>')+'</div>';
+  var hl='<div class="card pad"><div class="h2">'+ico('porcentaje')+'Comisiones y listas</div>'+
+    '<div class="row2">'+campo('aj_comisionBooking','Comisión Booking (%)','porcentaje',inp('aj_comisionBooking',a.comisionBooking,'inputmode="decimal"'),false)+campo('aj_comisionAirbnb','Comisión Airbnb (%)','porcentaje',inp('aj_comisionAirbnb',a.comisionAirbnb,'inputmode="decimal"'),false)+'</div>'+
+    campo('aj_mediosPago','Medios de pago (separados por coma)','abono','<textarea id="aj_mediosPago">'+esc(a.mediosPago)+'</textarea>',false)+
+    campo('aj_categoriasGasto','Categorías de gasto (separadas por coma)','etiqueta','<textarea id="aj_categoriasGasto">'+esc(a.categoriasGasto)+'</textarea>',false)+
+    (soloVer?'':'<div class="btnrow" style="justify-content:flex-end">'+botonAj()+'</div>')+'</div>';
+  var hs='<div class="card pad"><div class="h2">'+ico('escudo')+'Seguridad y datos</div><p class="small muted" style="margin:-4px 0 12px">La app lee los calendarios sola cada 30 minutos y solo los lee: no cambia nada en Airbnb ni en Booking. Todo queda en una hoja de Google.</p><div class="btnrow" style="flex-wrap:wrap">'+
+    (soloVer?'':'<button class="btn" type="button" data-cambiar-clave>'+ico('llave','sm')+'Cambiar clave</button>')+(D.hojaUrl?'<a class="btn" href="'+esc(D.hojaUrl)+'" target="_blank" rel="noopener">'+ico('hoja','sm')+'Abrir la hoja</a>':'')+(soloVer?'':'<button class="btn ghost" type="button" data-salir>'+ico('salida','sm')+'Salir en este aparato</button>')+'</div></div>';
+  v.innerHTML='<div class="grid2">'+ha+hc+'</div><div class="grid2">'+hn+hl+'</div>'+hs;
+}
+function botonAj(){return '<button class="btn primary" type="button" data-guardar-aj data-cargando="Guardando…">'+ico('guardar','sm')+'<span>Guardar</span></button>';}
+
+/* ================= Modal ================= */
+var accionModal=null;
+function abrirModal(html,ancho){document.getElementById('capaModal').innerHTML='<div class="overlay" data-cerrar-fondo><div class="modal'+(ancho?' ancho':'')+'" role="dialog">'+html+'</div></div>';var i=document.querySelector('.modal input:not([type=checkbox]),.modal select');if(i&&window.innerWidth>720)setTimeout(function(){i.focus();},60);}
+function cerrarModal(){document.getElementById('capaModal').innerHTML='';accionModal=null;}
+function cabeza(t,i,color){return '<div class="modal-h">'+(color?'<div class="lead" style="background:'+esc(color)+'">'+ico(i)+'</div>':ico(i))+'<h2>'+esc(t)+'</h2><button class="btn icon ghost" type="button" data-cerrar aria-label="Cerrar">'+ico('cerrar')+'</button></div>';}
+function campo(id,label,icono,control,req,hint){return '<div class="f" id="f_'+id+'"><label>'+ico(icono,'sm')+esc(label)+(req?' <em>*</em>':'')+'</label>'+control+(hint?'<div class="hint">'+hint+'</div>':'')+'</div>';}
+function inp(id,v,attrs){return '<input id="'+id+'" value="'+esc(v==null?'':v)+'" '+(attrs||'')+'>';}
+function selHtml(id,opts,v,vacio){return '<select id="'+id+'">'+(vacio?'<option value="">'+esc(vacio)+'</option>':'')+opts.map(function(o){var x=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o;return '<option value="'+esc(x)+'"'+(String(v)===String(x)?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>';}
+function val(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+function plataInp(id,v){return inp(id,num(v)?Math.round(num(v)).toLocaleString('es-CO'):'','inputmode="numeric" placeholder="0" data-plata');}
+function marcarError(ids){document.querySelectorAll('.f.err').forEach(function(e){e.classList.remove('err');});var malos=ids.filter(function(id){return !val(id);});malos.forEach(function(id){var f=document.getElementById('f_'+id);if(f)f.classList.add('err');});return !malos.length;}
+var BOTONES={guardar:['primary','guardar','Guardar','Guardando…'],borrar:['danger','borrar','Borrar','Borrando…'],editar:['','editar','Editar','Abriendo…'],pdf:['soft','pdf','Comprobante','Creando PDF…'],abono:['','abono','Abono','Abriendo…']};
+function boton(tipo){var c=BOTONES[tipo];return '<button class="btn '+c[0]+'" type="button" data-accion="'+tipo+'" data-cargando="'+c[3]+'">'+ico(c[1],'sm')+'<span>'+c[2]+'</span></button>';}
+function ocupado(btn,si){
+  if(!btn)return;
+  if(si){btn.dataset.html=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spin"></span><span>'+esc(btn.dataset.cargando||'Procesando…')+'</span>';document.querySelectorAll('.modal-f .btn').forEach(function(b){b.disabled=true;});}
+  else{if(btn.dataset.html)btn.innerHTML=btn.dataset.html;btn.disabled=false;document.querySelectorAll('.modal-f .btn').forEach(function(b){b.disabled=false;});}
+}
+function toast(t){var e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove();},2800);}
+function ejecutar(btn,fn,msg,despues){
+  if(soloVer){toast('Sin conexión: para guardar se necesita internet.');return;}
+  ocupado(btn,true);
+  fn().then(function(d){recibir(d);cerrarModal();if(msg)toast(msg);if(despues)despues();}).catch(function(e){ocupado(btn,false);toast(/CLAVE_MALA|SIN_CLAVE/.test(e.message)?'La clave cambió. Vuelve a entrar.':(e.message||'No se pudo completar.'));if(/CLAVE_MALA/.test(e.message)){ls.del(CLAVE_LS);pantallaClave(false);}});
+}
+function confirmarBorrado(btn){
+  if(btn.dataset.seguro==='1')return true;
+  btn.dataset.seguro='1';btn.querySelector('span:last-child').textContent='Toca otra vez';
+  setTimeout(function(){if(btn.isConnected&&!btn.disabled){btn.dataset.seguro='';btn.querySelector('span:last-child').textContent='Borrar';}},3500);
+  return false;
+}
+function resPorUid(uid){return (D.reservas||[]).filter(function(x){return x.uid===uid;})[0];}
+
+/* --- Reserva: ver --- */
+function modalReserva(uid,editar){
+  var r=uid?resPorUid(uid):null;
+  if(!r||editar)return formReserva(r);
+  var t=num(r.total), ab=abonosDe(uid), pag=abonado(uid), ical=r.origen==='ical';
+  var html=cabeza(r.huesped||(r.tipo==='bloqueo'?'Fechas bloqueadas':'Huésped de '+r.plataforma),r.tipo==='bloqueo'?'candado':'cama',colorApt(r.aptId))+'<div class="modal-b">'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">'+(r.codigo?'<span class="pill">'+esc(r.codigo)+'</span>':'')+'<span class="pill">'+esc(nombreApt(r.aptId))+'</span><span class="pill">'+esc(r.plataforma)+'</span>'+pillPago(r)+(choques().set[r.uid]?'<span class="pill danger">'+ico('alerta','sm')+'Se cruza con otra reserva</span>':'')+'</div>'+
+    '<dl class="kv"><dt>'+ico('entrada','sm')+'Entrada</dt><dd>'+esc(fechaL(r.inicio))+'</dd><dt>'+ico('salida','sm')+'Salida</dt><dd>'+esc(fechaL(r.fin))+'</dd><dt>'+ico('luna','sm')+'Noches</dt><dd>'+noches(r)+'</dd>'+
+    (r.personas?'<dt>'+ico('personas','sm')+'Personas</dt><dd>'+esc(r.personas)+'</dd>':'')+(r.documento?'<dt>'+ico('documento','sm')+'Documento</dt><dd>'+esc(r.documento)+'</dd>':'')+(r.telefono?'<dt>'+ico('telefono','sm')+'Teléfono</dt><dd>'+esc(r.telefono)+'</dd>':'')+(r.correo?'<dt>'+ico('correo','sm')+'Correo</dt><dd>'+esc(r.correo)+'</dd>':'')+(r.notas?'<dt>'+ico('nota','sm')+'Notas</dt><dd style="font-weight:400">'+esc(r.notas)+'</dd>':'')+'</dl>'+
+    (r.tipo==='bloqueo'?'':'<div class="money"><div><span>Valor total</span><b>'+(t?plata(t):'—')+'</b></div><div><span>Abonado</span><b>'+plata(pag)+'</b></div><div><span>Saldo</span><b style="color:'+(t&&t-pag<=0?'var(--ok)':'var(--brand)')+'">'+plata(Math.max(0,t-pag))+'</b></div></div>'+
+    (num(r.comision)?'<p class="small muted" style="margin:-2px 0 8px">Comisión de '+esc(r.plataforma)+': '+plata(r.comision)+' · neto '+plata(t-num(r.comision))+'</p>':'')+
+    '<div class="h2" style="margin:12px 0 2px;font-size:15px">'+ico('abono')+'Abonos</div>'+(ab.length?ab.map(function(a){return '<div class="abono"><div class="lead" style="width:30px;height:30px;border-radius:9px;background:var(--brand-soft);color:var(--brand)">'+ico('abono','sm')+'</div><div class="main"><b>'+plata(a.monto)+' · '+esc(a.medio)+'</b><span>'+fechaC(a.fecha)+' '+a.fecha.slice(0,4)+(a.referencia?' · '+esc(a.referencia):'')+'</span></div>'+(soloVer?'':'<button class="btn icon ghost" type="button" data-editar-abono="'+esc(a.id)+'" aria-label="Editar abono">'+ico('editar','sm')+'</button>')+'</div>';}).join(''):'<p class="small muted" style="margin:4px 0 8px">Todavía no hay abonos.</p>'))+
+    (ical?'<p class="small muted">Las fechas vienen del calendario de '+esc(r.plataforma)+' y se actualizan solas.</p>':'')+'</div>'+
+    '<div class="modal-f">'+(soloVer?'':((!ical||r.estado==='cancelada')?'<div class="left">'+boton('borrar')+'</div>':'')+(r.tipo==='bloqueo'?'':boton('abono')))+(r.tipo==='bloqueo'?'':boton('pdf'))+(soloVer?'':boton('editar'))+'</div>';
+  abrirModal(html);
+  accionModal={
+    editar:function(){formReserva(r);},
+    abono:function(){formAbono(r,null);},
+    pdf:function(btn){comprobante(r,btn);},
+    borrar:function(btn){if(!confirmarBorrado(btn))return;ejecutar(btn,function(){return api('borrarReserva',CLAVE,uid);},'Reserva borrada');}
+  };
+}
+
+/* --- Reserva: crear o editar --- */
+function formReserva(r,diaIni){
+  var nuevo=!r;
+  r=r||{aptId:UI.aptRes||(aptsActivos()[0]||{}).id||'',plataforma:'Directa',inicio:diaIni||hoyStr(),fin:sumarDias(diaIni||hoyStr(),2),tipo:'reserva',origen:'manual'};
+  var ical=r.origen==='ical';
+  var html=cabeza(nuevo?'Nueva reserva':'Editar reserva','cama',colorApt(r.aptId))+'<div class="modal-b">'+
+    (ical?'<p class="small muted" style="margin-top:0">'+esc(nombreApt(r.aptId))+' · '+esc(r.plataforma)+' · '+fechaC(r.inicio)+' al '+fechaC(r.fin)+'. Las fechas vienen del calendario.</p>':
+      campo('r_apt','Apartamento','casa',selHtml('r_apt',apts().map(function(a){return [a.id,a.nombre];}),r.aptId,'Elige…'),true)+
+      '<div class="row2">'+campo('r_ini','Entrada','entrada',inp('r_ini',r.inicio,'type="date"'),true)+campo('r_fin','Salida','salida',inp('r_fin',r.fin,'type="date"'),true)+'</div>'+
+      campo('r_plat','Canal','etiqueta',selHtml('r_plat',PLATAFORMAS,r.plataforma),false))+
+    campo('r_tipo','Tipo','filtro',selHtml('r_tipo',[['reserva','Reserva'],['bloqueo','Bloqueo (no es ingreso)']],r.tipo==='espejo'?'bloqueo':r.tipo),false)+
+    campo('r_hue','Huésped','persona',inp('r_hue',r.huesped,'autocomplete="off"'),false)+
+    '<div class="row2">'+campo('r_doc','Documento','documento',inp('r_doc',r.documento,'autocomplete="off"'),false)+campo('r_per','Personas','personas',inp('r_per',r.personas,'inputmode="numeric"'),false)+'</div>'+
+    '<div class="row2">'+campo('r_tel','Teléfono','telefono',inp('r_tel',r.telefono,'inputmode="tel" autocomplete="off"'),false)+campo('r_cor','Correo','correo',inp('r_cor',r.correo,'inputmode="email" autocomplete="off"'),false)+'</div>'+
+    '<div class="row2">'+campo('r_tot','Valor total','moneda',plataInp('r_tot',r.total),false,'Lo que paga el huésped')+campo('r_com','Comisión plataforma','porcentaje',plataInp('r_com',r.comision),false,'<span id="r_neto"></span>')+'</div>'+
+    campo('r_not','Notas internas','nota','<textarea id="r_not">'+esc(r.notas)+'</textarea>',false,'No salen en el comprobante.')+'</div>'+
+    '<div class="modal-f">'+boton('guardar')+'</div>';
+  abrirModal(html);
+  var comTocada=!!num(r.comision);
+  function pctPlat(){var p=ical?r.plataforma:val('r_plat'),a=D.ajustes||{};return p==='Booking'?numDec(a.comisionBooking):p==='Airbnb'?numDec(a.comisionAirbnb):0;}
+  function neto(){var t=num(val('r_tot')),c=num(val('r_com'));document.getElementById('r_neto').textContent=t?'Neto '+plata(t-c):'Se calcula con el % del canal';}
+  document.getElementById('r_tot').addEventListener('input',function(){if(!comTocada){var c=Math.round(num(val('r_tot'))*pctPlat()/100);document.getElementById('r_com').value=c?c.toLocaleString('es-CO'):'';}neto();});
+  document.getElementById('r_com').addEventListener('input',function(){comTocada=true;neto();});
+  if(!ical)document.getElementById('r_plat').addEventListener('change',function(){if(!comTocada)document.getElementById('r_tot').dispatchEvent(new Event('input'));});
+  neto();
+  accionModal={guardar:function(btn){
+    if(!ical&&!marcarError(['r_apt','r_ini','r_fin'])){toast('Completa los campos marcados.');return;}
+    if(!ical&&val('r_fin')<=val('r_ini')){document.getElementById('f_r_fin').classList.add('err');toast('La salida debe ser después de la entrada.');return;}
+    var o={uid:nuevo?'':r.uid,tipo:val('r_tipo'),huesped:val('r_hue'),documento:val('r_doc'),personas:val('r_per'),telefono:val('r_tel'),correo:val('r_cor'),total:num(val('r_tot'))?String(num(val('r_tot'))):'',comision:num(val('r_com'))?String(num(val('r_com'))):'',notas:val('r_not')};
+    if(ical){o.aptId=r.aptId;o.inicio=r.inicio;o.fin=r.fin;}else{o.aptId=val('r_apt');o.inicio=val('r_ini');o.fin=val('r_fin');o.plataforma=val('r_plat');}
+    var antes=(D.reservas||[]).map(function(x){return x.uid;});
+    ejecutar(btn,function(){return api('guardarReserva',CLAVE,o);},'Reserva guardada',function(){
+      var u=o.uid||((D.reservas||[]).filter(function(x){return antes.indexOf(x.uid)<0;})[0]||{}).uid;if(u)modalReserva(u);});
+  }};
+}
+
+/* --- Abono --- */
+function formAbono(r,id){
+  var a=id?(D.abonos||[]).filter(function(x){return x.id===id;})[0]:null, nuevo=!a;
+  var sugerido=Math.max(0,saldo(r));
+  a=a||{fecha:hoyStr(),monto:sugerido||'',medio:'',referencia:''};
+  var medios=lista((D.ajustes||{}).mediosPago);if(a.medio&&medios.indexOf(a.medio)<0)medios.push(a.medio);
+  abrirModal(cabeza(nuevo?'Nuevo abono':'Editar abono','abono',colorApt(r.aptId))+'<div class="modal-b"><p class="small muted" style="margin-top:0">'+esc(r.huesped||'Huésped de '+r.plataforma)+' · '+esc(nombreApt(r.aptId))+' · '+fechaC(r.inicio)+' al '+fechaC(r.fin)+(num(r.total)?' · saldo '+plata(saldo(r)):'')+'</p>'+
+    '<div class="row2">'+campo('a_fec','Fecha','calendario',inp('a_fec',a.fecha,'type="date"'),true)+campo('a_mon','Valor','moneda',plataInp('a_mon',a.monto),true)+'</div>'+
+    campo('a_med','Medio de pago','abono',selHtml('a_med',medios,a.medio,'Elige…'),true)+
+    campo('a_ref','Referencia','nota',inp('a_ref',a.referencia,'autocomplete="off" placeholder="Opcional: n.º de comprobante o nota"'),false)+'</div>'+
+    '<div class="modal-f">'+(nuevo?'':'<div class="left">'+boton('borrar')+'</div>')+boton('guardar')+'</div>');
+  var volver=function(){modalReserva(r.uid);};
+  accionModal={
+    guardar:function(btn){
+      var ok=marcarError(['a_fec','a_mon','a_med']);if(!num(val('a_mon'))){document.getElementById('f_a_mon').classList.add('err');ok=false;}
+      if(!ok){toast('Completa los campos marcados.');return;}
+      ejecutar(btn,function(){return api('guardarAbono',CLAVE,{id:nuevo?'':a.id,uid:r.uid,fecha:val('a_fec'),monto:String(num(val('a_mon'))),medio:val('a_med'),referencia:val('a_ref'),creado:a.creado||''});},'Abono guardado',volver);
+    },
+    borrar:function(btn){if(!confirmarBorrado(btn))return;ejecutar(btn,function(){return api('borrarAbono',CLAVE,a.id);},'Abono borrado',volver);}
+  };
+}
+
+/* --- Gasto --- */
+function modalGasto(id,editar){
+  var g=id?(D.gastos||[]).filter(function(x){return x.id===id;})[0]:null, nuevo=!g;
+  if(g&&!editar){
+    abrirModal(cabeza(g.categoria,'billetera',g.aptId?colorApt(g.aptId):'#7D6A77')+'<div class="modal-b"><dl class="kv"><dt>'+ico('calendario','sm')+'Fecha</dt><dd>'+esc(fechaL(g.fecha))+'</dd><dt>'+ico('casa','sm')+'Apartamento</dt><dd>'+esc(nombreApt(g.aptId))+'</dd>'+(g.descripcion?'<dt>'+ico('nota','sm')+'Detalle</dt><dd>'+esc(g.descripcion)+'</dd>':'')+'<dt>'+ico('moneda','sm')+'Valor</dt><dd><b>'+plata(g.monto)+'</b></dd></dl></div>'+
+      (soloVer?'':'<div class="modal-f"><div class="left">'+boton('borrar')+'</div>'+boton('editar')+'</div>'));
+    accionModal={editar:function(){modalGasto(id,true);},borrar:function(btn){if(!confirmarBorrado(btn))return;ejecutar(btn,function(){return api('borrarGasto',CLAVE,id);},'Gasto borrado');}};
+    return;
+  }
+  g=g||{fecha:hoyStr(),aptId:UI.tab==='dashboard'?UI.aptDash:'',categoria:'',descripcion:'',monto:''};
+  var cats=lista((D.ajustes||{}).categoriasGasto);if(g.categoria&&cats.indexOf(g.categoria)<0)cats.push(g.categoria);
+  abrirModal(cabeza(nuevo?'Nuevo gasto':'Editar gasto','billetera')+'<div class="modal-b">'+
+    '<div class="row2">'+campo('g_fec','Fecha','calendario',inp('g_fec',g.fecha,'type="date"'),true)+campo('g_mon','Valor','moneda',plataInp('g_mon',g.monto),true)+'</div>'+
+    campo('g_cat','Categoría','etiqueta',selHtml('g_cat',cats,g.categoria,'Elige…'),true)+
+    campo('g_apt','Apartamento','casa',selHtml('g_apt',apts().map(function(a){return [a.id,a.nombre];}),g.aptId,'General (todos)'),false)+
+    campo('g_des','Detalle','nota',inp('g_des',g.descripcion,'autocomplete="off" placeholder="Opcional"'),false)+'</div>'+
+    '<div class="modal-f">'+boton('guardar')+'</div>');
+  accionModal={guardar:function(btn){
+    var ok=marcarError(['g_fec','g_mon','g_cat']);if(!num(val('g_mon'))){document.getElementById('f_g_mon').classList.add('err');ok=false;}
+    if(!ok){toast('Completa los campos marcados.');return;}
+    ejecutar(btn,function(){return api('guardarGasto',CLAVE,{id:nuevo?'':g.id,fecha:val('g_fec'),monto:String(num(val('g_mon'))),categoria:val('g_cat'),aptId:val('g_apt'),descripcion:val('g_des')});},'Gasto guardado');
+  }};
+}
+
+/* --- Apartamento --- */
+function modalApt(id){
+  var a=id?aptPorId(id):null, nuevo=!a;
+  if(soloVer&&a){UI.tab='dashboard';UI.aptDash=id;pintar();return;}
+  a=a||{nombre:'',color:COLORES[apts().length%COLORES.length],activo:'si'};
+  var color=a.color||COLORES[0], cs=(D.calendarios||[]).filter(function(c){return c.aptId===a.id;});
+  abrirModal(cabeza(nuevo?'Nuevo apartamento':'Editar apartamento','casa',color)+'<div class="modal-b">'+
+    campo('p_nom','Nombre','casa',inp('p_nom',a.nombre,'autocomplete="off" placeholder="Ej. Guaduales 407B"'),true)+
+    campo('p_dir','Dirección (sale en el comprobante)','ubicacion',inp('p_dir',a.direccion,'autocomplete="off"'),false)+
+    '<div class="row2">'+campo('p_due','Dueño','persona',inp('p_due',a.dueno,'autocomplete="off"'),false)+campo('p_tdu','Teléfono del dueño','telefono',inp('p_tdu',a.telefonoDueno,'inputmode="tel" autocomplete="off"'),false)+'</div>'+
+    campo('p_adm','Administración (%)','porcentaje',inp('p_adm',a.administracion,'inputmode="decimal" placeholder="0"'),false,'Lo que cobras por administrar, sobre lo neto de cada reserva. Sale en el dashboard del dueño.')+
+    campo('p_col','Color en el calendario','etiqueta','<div class="swatches" id="p_sw">'+COLORES.map(function(c){return '<button type="button" data-color="'+c+'" class="'+(c===color?'on':'')+'" style="background:'+c+'" aria-label="Color '+c+'"></button>';}).join('')+'</div>',false)+
+    '<label class="toggle"><input type="checkbox" id="p_act"'+(a.activo!=='no'?' checked':'')+'> Mostrar en el calendario y el dashboard</label>'+
+    (nuevo?'':'<div class="h2" style="margin:16px 0 4px;font-size:15px">'+ico('enlace')+'Calendarios</div>'+(cs.length?cs.map(function(c){return '<div class="abono"><div class="lead" style="width:30px;height:30px;border-radius:9px;background:'+esc(color)+'"><b style="font-size:12px">'+letraP(c.plataforma)+'</b></div><div class="main"><b>'+esc(c.plataforma)+'</b><span>'+esc(c.url.replace(/^https:\/\//,'').slice(0,40))+'…</span></div><button class="btn icon ghost" type="button" data-cal="'+esc(c.id)+'" aria-label="Editar calendario">'+ico('editar','sm')+'</button></div>';}).join(''):'<p class="small muted" style="margin:4px 0">Sin calendarios todavía.</p>')+'<button class="btn" type="button" data-nuevo-cal="'+esc(a.id)+'" style="margin-top:6px">'+ico('mas','sm')+'Calendario</button>')+'</div>'+
+    '<div class="modal-f">'+(nuevo?'':'<div class="left">'+boton('borrar')+'</div>')+boton('guardar')+'</div>');
+  document.getElementById('p_sw').addEventListener('click',function(e){var b=e.target.closest('[data-color]');if(!b)return;color=b.dataset.color;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);});});
+  accionModal={
+    guardar:function(btn){if(!marcarError(['p_nom'])){toast('Escribe el nombre.');return;}ejecutar(btn,function(){return api('guardarApartamento',CLAVE,{id:nuevo?'':a.id,nombre:val('p_nom'),direccion:val('p_dir'),dueno:val('p_due'),telefonoDueno:val('p_tdu'),administracion:val('p_adm')?String(numDec(val('p_adm'))):'',color:color,activo:document.getElementById('p_act').checked?'si':'no'});},'Apartamento guardado');},
+    borrar:function(btn){if(!confirmarBorrado(btn))return;ejecutar(btn,function(){return api('borrarApartamento',CLAVE,a.id);},'Apartamento borrado');}
+  };
+}
+
+/* --- Calendario de un anuncio --- */
+function modalCal(id,aptId){
+  var c=id?(D.calendarios||[]).filter(function(x){return x.id===id;})[0]:null, nuevo=!c;
+  c=c||{aptId:aptId||(aptsActivos()[0]||{}).id||'',plataforma:'Airbnb',url:''};
+  abrirModal(cabeza(nuevo?'Conectar calendario':'Editar calendario','enlace')+'<div class="modal-b">'+
+    (c.ultimoError?'<div class="banner danger">'+ico('alerta')+'<div>'+esc(c.ultimoError)+'</div></div>':'')+
+    campo('c_apt','Apartamento','casa',selHtml('c_apt',apts().map(function(a){return [a.id,a.nombre];}),c.aptId,'Elige…'),true)+
+    campo('c_pla','Plataforma','etiqueta',selHtml('c_pla',['Airbnb','Booking','Otra'],c.plataforma),true)+
+    campo('c_url','Enlace de exportación (.ics)','enlace','<textarea id="c_url" placeholder="https://…" style="min-height:84px;font-size:13px">'+esc(c.url)+'</textarea>',true,
+      '<b>Airbnb:</b> Anuncios › el anuncio › Disponibilidad › Conectar calendarios › Exportar calendario.<br><b>Booking:</b> Extranet › Tarifas y disponibilidad › Sincronizar calendarios › Exportar calendario.')+'</div>'+
+    (soloVer?'':'<div class="modal-f">'+(nuevo?'':'<div class="left">'+boton('borrar')+'</div>')+'<button class="btn primary" type="button" data-accion="guardar" data-cargando="Guardando y leyendo…">'+ico('guardar','sm')+'<span>Guardar</span></button></div>'));
+  accionModal={
+    guardar:function(btn){if(!marcarError(['c_apt','c_pla','c_url'])){toast('Completa los campos marcados.');return;}if(!/^https:\/\//i.test(val('c_url'))){document.getElementById('f_c_url').classList.add('err');toast('El enlace debe empezar con https://');return;}
+      ejecutar(btn,function(){return api('guardarCalendario',CLAVE,{id:nuevo?'':c.id,aptId:val('c_apt'),plataforma:val('c_pla'),url:val('c_url')});},'Calendario conectado');},
+    borrar:function(btn){if(!confirmarBorrado(btn))return;ejecutar(btn,function(){return api('borrarCalendario',CLAVE,c.id);},'Calendario quitado');}
+  };
+}
+
+/* ================= Comprobante PDF ================= */
+var JSPDF_URL='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+function cargarJsPDF(){
+  if(window.jspdf)return Promise.resolve(window.jspdf.jsPDF);
+  return new Promise(function(ok,mal){var s=document.createElement('script');s.src=JSPDF_URL;s.onload=function(){window.jspdf?ok(window.jspdf.jsPDF):mal(new Error('No cargó el generador de PDF.'));};s.onerror=function(){mal(new Error('Para crear el PDF se necesita internet.'));};document.head.appendChild(s);});
+}
+function datosComprobante(r){
+  var a=aptPorId(r.aptId)||{}, aj=D.ajustes||{}, ab=abonosDe(r.uid), t=num(r.total), pag=ab.reduce(function(s,x){return s+num(x.monto);},0);
+  return {r:r,apt:a,aj:aj,abonos:ab,total:t,pagado:pag,saldo:Math.max(0,t-pag),emitido:hoyStr(),
+    negocio:aj.negocioNombre||'El Hospedaje de Caro',codigo:r.codigo||'',nombreArchivo:('Comprobante '+(r.codigo||'reserva')+' '+(r.huesped||'').replace(/[^\wÀ-ÿ ]/g,'')).trim()+'.pdf'};
+}
+function crearPdf(jsPDF,c){
+  var doc=new jsPDF({unit:'mm',format:'letter'}), W=215.9, H=279.4, M=18, y=0, r=c.r;
+  var BR=[122,30,94], DEEP=[63,12,48], SOFT=[246,232,241], INK=[42,27,38], MUT=[125,106,119], LINE=[236,226,233];
+  function color(f,c2){doc['set'+f].apply(doc,c2);}
+  function txt(s,x,yy,o){doc.text(String(s==null?'':s),x,yy,o||{});}
+  // Banda de marca
+  var G0=[63,12,48],G1=[122,30,94],G2=[166,45,128],N=72;
+  for(var gi=0;gi<N;gi++){var t=gi/(N-1),a=t<.62?G0:G1,b=t<.62?G1:G2,u=t<.62?t/.62:(t-.62)/.38;
+    doc.setFillColor(Math.round(a[0]+(b[0]-a[0])*u),Math.round(a[1]+(b[1]-a[1])*u),Math.round(a[2]+(b[2]-a[2])*u));doc.rect(W*gi/N,0,W/N+0.4,46,'F');}
+  color('FillColor',[166,45,128]);doc.rect(0,46,W,1.6,'F');
+  // Logo: casa blanca en un cuadro
+  doc.setFillColor(255,255,255);doc.roundedRect(M,13,20,20,4,4,'F');
+  color('FillColor',BR);doc.triangle(M+3.5,23.5,M+10,17,M+16.5,23.5,'F');doc.rect(M+5.2,23.2,9.6,6.8,'F');
+  doc.setFillColor(255,255,255);doc.roundedRect(M+8.6,25.6,2.8,4.4,1,1,'F');
+  doc.setTextColor(255,255,255);doc.setFont('times','bolditalic');doc.setFontSize(21);txt(c.negocio,M+26,24);
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);txt('Comprobante de reserva'+(c.aj.negocioCiudad?'  ·  '+c.aj.negocioCiudad:''),M+26,30.5);
+  doc.setFont('helvetica','bold');doc.setFontSize(13);txt(c.codigo||'Reserva',W-M,22,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9);txt('Emitido el '+fechaLarga(c.emitido),W-M,28,{align:'right'});
+  y=58;
+  // Estado del pago
+  var pagada=c.total&&c.saldo<=0, etiqueta=!c.total?'VALOR POR CONFIRMAR':pagada?'PAGADA':'SALDO PENDIENTE';
+  doc.setFont('helvetica','bold');doc.setFontSize(8.5);var ew=doc.getTextWidth(etiqueta)+10;
+  doc.setFillColor.apply(doc,pagada?[229,243,236]:[251,240,220]);doc.roundedRect(W-M-ew,y-5,ew,8,4,4,'F');
+  doc.setTextColor.apply(doc,pagada?[46,125,91]:[163,106,18]);txt(etiqueta,W-M-ew/2,y+0.4,{align:'center'});
+  color('TextColor',INK);doc.setFont('times','bold');doc.setFontSize(17);txt(r.huesped||'Huésped',M,y+1);
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);color('TextColor',MUT);
+  var sub=[r.documento?'Documento '+r.documento:'',r.telefono,r.correo].filter(Boolean).join('   ·   ');if(sub)txt(sub,M,y+7);
+  y+=16;
+  // Dos columnas: estadía y canal
+  function bloque(x,yy,w,titulo,filas){
+    color('FillColor',[250,246,249]);doc.roundedRect(x,yy,w,8+filas.length*7.4,3,3,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(8);color('TextColor',BR);txt(titulo.toUpperCase(),x+5,yy+6);
+    filas.forEach(function(f,i){var yl=yy+13+i*7.4;doc.setFont('helvetica','normal');doc.setFontSize(9);color('TextColor',MUT);txt(f[0],x+5,yl);var lw=doc.getTextWidth(f[0]);
+      doc.setFont('helvetica','bold');var fs=9.5,max=w-lw-14,v=String(f[1]);doc.setFontSize(fs);while(doc.getTextWidth(v)>max&&fs>7){fs-=0.5;doc.setFontSize(fs);}
+      if(doc.getTextWidth(v)>max){while(v.length>3&&doc.getTextWidth(v+'...')>max)v=v.slice(0,-1);v+='...';}color('TextColor',INK);txt(v,x+w-5,yl,{align:'right'});});
+    return 8+filas.length*7.4;
+  }
+  var colW=(W-2*M-8)/2;
+  var hA=bloque(M,y,colW,'Estadía',[['Apartamento',c.apt.nombre||''],['Entrada',fechaCorta(r.inicio)+(c.aj.horaEntrada?' · '+c.aj.horaEntrada:'')],['Salida',fechaCorta(r.fin)+(c.aj.horaSalida?' · '+c.aj.horaSalida:'')],['Noches',String(noches(r))]]);
+  var hB=bloque(M+colW+8,y,colW,'Reserva',[['Código',c.codigo||'-'],['Canal',r.plataforma||''],['Personas',r.personas||'-'],['Dirección',c.apt.direccion||'-']]);
+  y+=Math.max(hA,hB)+10;
+  // Valores y abonos
+  doc.setFont('times','bold');doc.setFontSize(13);color('TextColor',INK);txt('Valores y abonos',M,y);y+=4;
+  color('FillColor',SOFT);doc.rect(M,y,W-2*M,8,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(8.5);color('TextColor',BR);
+  txt('CONCEPTO',M+4,y+5.4);txt('FECHA',M+92,y+5.4);txt('MEDIO',M+122,y+5.4);txt('VALOR',W-M-4,y+5.4,{align:'right'});y+=8;
+  function fila(conc,fecha,medio,valor,neg){if(y>H-50){doc.addPage();y=20;}doc.setFont('helvetica','normal');doc.setFontSize(9.5);color('TextColor',INK);txt(conc,M+4,y+6);color('TextColor',MUT);txt(fecha,M+92,y+6);txt(medio,M+122,y+6);color('TextColor',neg?[46,125,91]:INK);doc.setFont('helvetica','bold');txt(valor,W-M-4,y+6,{align:'right'});color('DrawColor',LINE);doc.setLineWidth(0.25);doc.line(M,y+9,W-M,y+9);y+=9;}
+  fila('Valor de la estadía ('+noches(r)+(noches(r)===1?' noche)':' noches)'),'','',c.total?plataPdf(c.total):'Por confirmar');
+  c.abonos.forEach(function(a,i){fila('Abono '+(i+1)+(a.referencia?' · '+String(a.referencia).slice(0,32):''),fechaCorta(a.fecha),a.medio,'- '+plataPdf(a.monto),true);});
+  if(!c.abonos.length)fila('Sin abonos registrados','','','',false);
+  y+=4;
+  // Totales
+  var tx=W-M-78;
+  [['Total abonado',plataPdf(c.pagado),false],['Saldo pendiente',plataPdf(c.saldo),true]].forEach(function(t){
+    if(t[2]){color('FillColor',DEEP);doc.roundedRect(tx,y,78,11,2.5,2.5,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(10.5);txt(t[0],tx+5,y+7.2);txt(t[1],tx+73,y+7.2,{align:'right'});y+=13;}
+    else{doc.setFont('helvetica','normal');doc.setFontSize(10);color('TextColor',MUT);txt(t[0],tx+5,y+6);color('TextColor',INK);doc.setFont('helvetica','bold');txt(t[1],tx+73,y+6,{align:'right'});y+=9;}
+  });
+  y+=8;
+  // Nota
+  if(c.aj.notaComprobante){var lines=doc.splitTextToSize(c.aj.notaComprobante,W-2*M-14);var hN=8+lines.length*4.6;
+    color('FillColor',[250,246,249]);doc.roundedRect(M,y,W-2*M,hN,3,3,'F');color('FillColor',BR);doc.rect(M,y,1.4,hN,'F');
+    doc.setFont('helvetica','normal');doc.setFontSize(9);color('TextColor',INK);doc.text(lines,M+7,y+6.5);y+=hN+6;}
+  // Pie
+  color('DrawColor',LINE);doc.setLineWidth(0.3);doc.line(M,H-24,W-M,H-24);
+  doc.setFont('times','bolditalic');doc.setFontSize(11);color('TextColor',BR);txt(c.negocio,M,H-17);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);color('TextColor',MUT);
+  txt([c.aj.negocioTelefono,c.aj.negocioCorreo,c.aj.negocioCiudad].filter(Boolean).join('   ·   '),M,H-11.5);
+  txt('Comprobante '+(c.codigo||'')+' · página 1',W-M,H-11.5,{align:'right'});
+  return doc;
+}
+function plataPdf(v){return '$ '+Math.round(num(v)).toLocaleString('es-CO');}
+function fechaCorta(f){if(!f)return '';var p=f.split('-');return DIAS_L[diaSem(f)].slice(0,3)+' '+(+p[2])+' '+MES_C[+p[1]-1]+' '+p[0];}
+function fechaLarga(f){var p=f.split('-');return (+p[2])+' de '+MESES[+p[1]-1]+' de '+p[0];}
+function htmlComprobante(c){
+  var r=c.r;
+  var fila=function(a,b){return '<tr><td style="color:#7D6A77;padding:4px 0">'+a+'</td><td style="text-align:right;font-weight:600;padding:4px 0">'+b+'</td></tr>';};
+  return '<div style="font:13px/1.45 Inter,Arial,sans-serif;color:#2A1B26;background:#fff">'+
+    '<div style="background:linear-gradient(110deg,#3F0C30,#7A1E5E 60%,#A62D80);color:#fff;padding:18px 20px;display:flex;align-items:center;gap:12px"><div style="width:40px;height:40px;border-radius:10px;background:#fff;color:#7A1E5E;display:grid;place-items:center">'+ico('casa')+'</div><div style="flex:1"><div style="font:italic 600 20px \'Playfair Display\',Georgia,serif">'+esc(c.negocio)+'</div><div style="opacity:.8;font-size:12px">Comprobante de reserva</div></div><div style="text-align:right"><b>'+esc(c.codigo)+'</b><div style="opacity:.8;font-size:11.5px">Emitido el '+esc(fechaLarga(c.emitido))+'</div></div></div>'+
+    '<div style="padding:16px 20px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="font:600 18px \'Playfair Display\',Georgia,serif">'+esc(r.huesped||'Huésped')+'</div>'+(c.total&&c.saldo<=0?'<span class="pill ok">Pagada</span>':'<span class="pill warn">'+(c.total?'Saldo pendiente':'Valor por confirmar')+'</span>')+'</div>'+
+    '<div style="color:#7D6A77;font-size:12px;margin-top:2px">'+esc([r.documento?'Documento '+r.documento:'',r.telefono,r.correo].filter(Boolean).join(' · '))+'</div>'+
+    '<table style="width:100%;margin-top:12px;border-collapse:collapse">'+fila('Apartamento',esc(c.apt.nombre||''))+fila('Entrada',esc(fechaCorta(r.inicio)+(c.aj.horaEntrada?' · '+c.aj.horaEntrada:'')))+fila('Salida',esc(fechaCorta(r.fin)+(c.aj.horaSalida?' · '+c.aj.horaSalida:'')))+fila('Noches',noches(r))+fila('Canal',esc(r.plataforma))+(r.personas?fila('Personas',esc(r.personas)):'')+(c.apt.direccion?fila('Dirección',esc(c.apt.direccion)):'')+'</table>'+
+    '<div style="margin-top:12px;border-top:1px solid #EEE3EA;padding-top:10px"><table style="width:100%;border-collapse:collapse">'+fila('Valor de la estadía',c.total?plataPdf(c.total):'Por confirmar')+c.abonos.map(function(a,i){return fila('Abono '+(i+1)+' · '+esc(a.medio)+' · '+esc(fechaC(a.fecha)),'- '+plataPdf(a.monto));}).join('')+fila('Total abonado',plataPdf(c.pagado))+'</table>'+
+    '<div style="margin-top:8px;background:#3F0C30;color:#fff;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;font-weight:700"><span>Saldo pendiente</span><span>'+plataPdf(c.saldo)+'</span></div></div>'+
+    (c.aj.notaComprobante?'<div style="margin-top:12px;background:#FAF6F9;border-left:3px solid #7A1E5E;padding:10px 12px;border-radius:8px;font-size:12px">'+esc(c.aj.notaComprobante)+'</div>':'')+
+    '<div style="margin-top:14px;color:#7D6A77;font-size:11.5px">'+esc([c.aj.negocioTelefono,c.aj.negocioCorreo,c.aj.negocioCiudad].filter(Boolean).join(' · '))+'</div></div></div>';
+}
+function comprobante(r,btn){
+  if(!num(r.total)&&!confirm_sinvalor(btn))return;
+  ocupado(btn,true);
+  cargarJsPDF().then(function(jsPDF){
+    var c=datosComprobante(r), doc=crearPdf(jsPDF,c), blob=doc.output('blob'), html=htmlComprobante(c);
+    ocupado(btn,false);
+    if(SHELL){
+      arriba({hospedaje:'pdf',nombre:c.nombreArchivo,b64:doc.output('datauristring').split('base64,')[1],html:'<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>.pill{display:inline-block;padding:3px 10px;border-radius:99px;font:600 11.5px Inter,Arial,sans-serif}.pill.ok{background:#E5F3EC;color:#2E7D5B}.pill.warn{background:#FBF0DC;color:#A36A12}svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}</style>'+html});
+      return;
+    }
+    var url=URL.createObjectURL(blob), file=null;
+    try{file=new File([blob],c.nombreArchivo,{type:'application/pdf'});}catch(e){}
+    var puede=file&&navigator.canShare&&navigator.canShare({files:[file]});
+    abrirModal(cabeza('Comprobante '+(c.codigo||''),'pdf')+'<div class="modal-b"><div class="pdf-prev">'+html+'</div></div><div class="modal-f">'+(puede?'<button class="btn" type="button" data-accion="compartir">'+ico('compartir','sm')+'<span>Compartir</span></button>':'')+'<a class="btn primary" href="'+url+'" download="'+esc(c.nombreArchivo)+'" target="_blank" rel="noopener">'+ico('descargar','sm')+'<span>Descargar PDF</span></a></div>',true);
+    accionModal={compartir:function(){navigator.share({files:[file],title:c.nombreArchivo}).catch(function(){});}};
+  }).catch(function(e){ocupado(btn,false);toast(e.message);});
+}
+function confirm_sinvalor(btn){if(btn.dataset.seguro==='1')return true;btn.dataset.seguro='1';btn.querySelector('span:last-child').textContent='Sin valor: toca otra vez';return false;}
+
+/* ================= Mensajes de la página de inicio (GitHub) ================= */
+window.addEventListener('message',function(e){
+  if(OFF||e.origin!==SHELL_ORIGEN||!e.data||e.data.hospedaje!=='vista')return;
+  var v=e.data.v||{};Object.keys(v).forEach(function(k){if(k in UI)UI[k]=v[k];});pintar();
+  try{e.source.postMessage({hospedaje:'vista-ok',n:e.data.n},e.origin);}catch(x){}
+});
+
+/* ================= Eventos: un solo manejador, un solo toque ================= */
+document.addEventListener('click',function(e){
+  var t=e.target, el;
+  if((el=t.closest('[data-tab]'))){UI.tab=el.dataset.tab;guardarUI();pintar();try{window.scrollTo(0,0);}catch(x){}return;}
+  if(t.closest('[data-cerrar]')||t.matches('[data-cerrar-fondo]')){cerrarModal();return;}
+  if((el=t.closest('[data-accion]'))&&accionModal&&accionModal[el.dataset.accion]){accionModal[el.dataset.accion](el);return;}
+  if((el=t.closest('[data-editar-abono]'))){var ab=(D.abonos||[]).filter(function(x){return x.id===el.dataset.editarAbono;})[0];if(ab)formAbono(resPorUid(ab.uid),ab.id);return;}
+  if((el=t.closest('[data-res]'))){modalReserva(el.dataset.res);return;}
+  if((el=t.closest('[data-gasto]'))){modalGasto(el.dataset.gasto);return;}
+  if((el=t.closest('[data-nuevo-cal]'))){modalCal('',el.dataset.nuevoCal||'');return;}
+  if((el=t.closest('[data-cal]'))){modalCal(el.dataset.cal);return;}
+  if((el=t.closest('[data-apt]'))){modalApt(el.dataset.apt);return;}
+  if(t.closest('[data-nueva-res]')){if(!aptsActivos().length){toast('Primero agrega un apartamento en Ajustes.');return;}formReserva(null);return;}
+  if(t.closest('[data-nuevo-gasto]')){modalGasto('',true);return;}
+  if(t.closest('[data-nuevo-apt]')){modalApt('');return;}
+  if((el=t.closest('[data-ir]'))){e.preventDefault();UI.tab=el.dataset.ir;guardarUI();pintar();return;}
+  if((el=t.closest('[data-ver-apt]'))){var id=el.dataset.verApt;if(UI.aptsOcultos[id])delete UI.aptsOcultos[id];else UI.aptsOcultos[id]=1;guardarUI();pintar();return;}
+  if((el=t.closest('[data-dash]'))){UI.aptDash=el.dataset.dash;UI.tab='dashboard';guardarUI();pintar();return;}
+  if((el=t.closest('[data-mes-cal]'))){var n=+el.dataset.mesCal;UI.mesCal=n?mesSum(UI.mesCal,n):mesDe(hoyStr());pintar();return;}
+  if((el=t.closest('[data-mes-res]'))){UI.mesRes=mesSum(UI.mesRes,+el.dataset.mesRes);pintar();return;}
+  if((el=t.closest('[data-mes-gas]'))){UI.mesGas=mesSum(UI.mesGas,+el.dataset.mesGas);pintar();return;}
+  if((el=t.closest('[data-mes-dash]'))){UI.mesDash=mesSum(UI.mesDash,+el.dataset.mesDash);pintar();return;}
+  if((el=t.closest('[data-filtro-res]'))){UI.filtroRes=el.dataset.filtroRes;pintar();return;}
+  if(t.closest('[data-ver-sinvalor]')){e.preventDefault();UI.tab='reservas';UI.filtroRes='sinvalor';UI.aptRes=UI.aptDash||'';pintar();return;}
+  if((el=t.closest('[data-guardar-aj]'))){
+    if(soloVer){toast('Sin conexión: para guardar se necesita internet.');return;}
+    var o={};['negocioNombre','negocioTelefono','negocioCorreo','negocioCiudad','horaEntrada','horaSalida','notaComprobante','mediosPago','categoriasGasto'].forEach(function(k){if(document.getElementById('aj_'+k))o[k]=val('aj_'+k);});
+    ['comisionBooking','comisionAirbnb'].forEach(function(k){if(document.getElementById('aj_'+k))o[k]=String(numDec(val('aj_'+k)));});
+    ocupado(el,true);api('guardarAjustes',CLAVE,o).then(function(d){recibir(d);toast('Ajustes guardados');}).catch(function(x){ocupado(el,false);toast(x.message);});
+    return;
+  }
+  if(t.closest('[data-cambiar-clave]')){
+    abrirModal(cabeza('Cambiar clave','llave')+'<div class="modal-b">'+campo('n1','Clave nueva','llave','<input id="n1" type="password" autocomplete="new-password">',true,'Mínimo 6 caracteres.')+campo('n2','Repite la clave nueva','llave','<input id="n2" type="password" autocomplete="new-password">',true)+'</div><div class="modal-f">'+boton('guardar')+'</div>');
+    accionModal={guardar:function(btn){var k=val('n1');if(k.length<6||k!==val('n2')){document.getElementById('f_n2').classList.add('err');toast(k.length<6?'Mínimo 6 caracteres.':'Las claves no coinciden.');return;}
+      ocupado(btn,true);api('cambiarClave',CLAVE,k).then(function(){CLAVE=k;ls.set(CLAVE_LS,k);arriba({hospedaje:'cred',k:k});cerrarModal();toast('Clave cambiada');}).catch(function(x){ocupado(btn,false);toast(x.message);});}};
+    return;
+  }
+  if(t.closest('[data-salir]')){ls.del(CLAVE_LS);ls.del(DATOS_LS);arriba({hospedaje:'salir'});CLAVE='';D=null;pantallaClave(false);return;}
+  if(t.closest('#btnTema')){TEMA=TEMA==='dark'?'light':'dark';ls.set('hospedaje.tema',TEMA);aplicarTema(TEMA);arriba({hospedaje:'tema',t:TEMA});return;}
+  if(t.closest('#btnSync')){
+    var b=document.getElementById('btnSync');if(b.dataset.ocupado)return;
+    if(soloVer&&!OFF){location.reload();return;}
+    b.dataset.ocupado='1';b.disabled=true;b.innerHTML='<span class="spin"></span><span>Leyendo…</span>';
+    api('sincronizarAhora',CLAVE).then(function(d){b.dataset.ocupado='';b.disabled=false;recibir(d);toast('Calendarios al día');}).catch(function(x){b.dataset.ocupado='';b.disabled=false;pintar();toast(x.message||'No se pudo sincronizar.');});
+  }
+});
+document.addEventListener('change',function(e){if(e.target.id==='aptRes'){UI.aptRes=e.target.value;pintar();}});
+document.addEventListener('focusout',function(e){if(e.target.matches&&e.target.matches('[data-plata]')){var n=num(e.target.value);e.target.value=n?Math.round(n).toLocaleString('es-CO'):'';}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')cerrarModal();});
+iniciar();
+</script>
+</body>
+</html>

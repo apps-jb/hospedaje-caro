@@ -1,0 +1,34 @@
+# Cada cambio en apps-script/ que llega a main se sube solo a Apps Script y actualiza la MISMA implementación (el link /exec no cambia).
+# Secretos (Settings > Secrets and variables > Actions): CLASPRC_JSON, SCRIPT_ID y DEPLOYMENT_ID.
+name: Publicar en Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**', 'test/**']
+  workflow_dispatch:
+
+concurrency: apps-script
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/test.js
+      - run: npm install -g @google/clasp@3.4.1
+      - name: Publicar
+        working-directory: apps-script
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          test -n "$CLASPRC_JSON" && test -n "$SCRIPT_ID" && test -n "$DEPLOYMENT_ID" || { echo "Faltan los secretos CLASPRC_JSON, SCRIPT_ID o DEPLOYMENT_ID"; exit 1; }
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":".","scriptExtensions":[".gs"]}' "$SCRIPT_ID" > .clasp.json
+          clasp push -f
+          clasp redeploy "$DEPLOYMENT_ID" -d "GitHub ${GITHUB_SHA::7}"

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hospedaje">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#7A1E5E">
+<title>El Hospedaje de Caro</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<link rel="icon" type="image/png" href="icon-192.png?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #FBF8FA; }
+  iframe { border: 0; position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #FBF8FA; }
+  iframe.copia { z-index: 2; }
+  #cargo { position: fixed; inset: 0; z-index: 3; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: #FBF8FA; color: #7D6A77; font: 600 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #cargo.dark { background: #140C12; color: #B9A3B2; }
+  #cargo img { width: 72px; height: 72px; border-radius: 20px; animation: lat 1.4s ease-in-out infinite; }
+  @keyframes lat { 50% { transform: scale(.92); opacity: .7; } }
+  @media (prefers-reduced-motion: reduce) { #cargo img { animation: none; } }
+  #msg { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 24px; text-align: center;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #3F0C30; }
+  #msg div { max-width: 340px; }
+  #msg button { margin-top: 14px; padding: 12px 22px; font: inherit; font-weight: 700; border: 0; border-radius: 12px; background: #7A1E5E; color: #fff; }
+</style>
+</head>
+<body>
+<div id="cargo"><img src="icon-192.png?v=1" alt=""><div>Cargando reservas…</div></div>
+<div id="msg"><div><div style="font-size:40px">🔒</div><b style="font-size:20px">El Hospedaje de Caro</b><p id="msg-t"></p><button id="msg-b">Reintentar</button>
+</div></div>
+
+<div id="pdf" style="display:none;position:fixed;inset:0;z-index:9;background:rgba(30,8,24,.55);align-items:flex-end;justify-content:center;font:16px system-ui,-apple-system,sans-serif">
+  <div style="background:#fff;width:100%;max-width:620px;max-height:96vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom))">
+    <b style="font-size:17px;color:#2A1B26">📄 <span id="pdf-n"></span></b>
+    <div style="display:flex;gap:8px;margin:12px 0 4px">
+      <button id="pdf-v-b" style="flex:1;padding:12px;border:0;border-radius:12px;background:#F6E8F1;color:#7A1E5E;font:700 15px system-ui">👁 Ver</button>
+      <button id="pdf-s" style="flex:1;padding:12px;border:0;border-radius:12px;background:linear-gradient(120deg,#3F0C30,#7A1E5E 70%,#A62D80);color:#fff;font:700 15px system-ui">📤 Compartir</button>
+      <a id="pdf-d" style="flex:1;padding:12px;border:0;border-radius:12px;background:#F6E8F1;color:#7A1E5E;font:700 15px system-ui;text-align:center;text-decoration:none">⬇ Descargar</a>
+      <button id="pdf-c" style="padding:12px 16px;border:0;border-radius:12px;background:#FBF8FA;color:#2A1B26;font:700 15px system-ui">✕</button></div>
+    <iframe id="pdf-v" sandbox title="Vista del comprobante" style="display:none;height:72vh;width:100%;border:1px solid #EEE3EA;border-radius:12px;margin-top:8px;background:#fff"></iframe></div></div>
+
+<!-- Muestra la app de Apps Script a pantalla completa (sin el aviso de Google) y la deja instalar como app.
+     Cambia SOLO la línea APP: la URL de tu implementación (la que termina en /exec). La clave nunca va aquí: se escribe en la app y queda guardada en este aparato. -->
+<script>
+(function () {
+  var APP = 'PEGA_AQUI_EL_LINK_EXEC';
+  var KEY = 'hospedaje-clave', k = '', tema = '';
+  try { k = localStorage.getItem(KEY) || ''; tema = localStorage.getItem('hospedaje-tema') || ''; } catch (e) {}
+  function guardar() { try { if (k) localStorage.setItem(KEY, k); else localStorage.removeItem(KEY); } catch (e) {} }
+  var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  try {
+    if (!ios) {
+      var base = location.origin + location.pathname.replace(/[^\/]*$/, '');
+      var man = { name: 'El Hospedaje de Caro', short_name: 'Hospedaje', lang: 'es', id: base, scope: base,
+        start_url: base, display: 'standalone', background_color: '#FBF8FA', theme_color: '#7A1E5E',
+        icons: [{ src: base + 'icon-192.png?v=1', sizes: '192x192', type: 'image/png', purpose: 'any' },
+                { src: base + 'icon-512.png?v=1', sizes: '512x512', type: 'image/png', purpose: 'any' }] };
+      var l = document.createElement('link'); l.rel = 'manifest';
+      l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man));
+      document.head.appendChild(l);
+    }
+  } catch (e) {}
+
+  if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+
+  var msg = document.getElementById('msg'), msgT = document.getElementById('msg-t'), fr = null;
+  function aviso(t) { msgT.innerHTML = t; msg.style.display = 'flex'; if (fr) { fr.remove(); fr = null; } }
+  /* copia para usar sin internet (como VMA): la pantalla y los datos quedan en este aparato (IndexedDB) */
+  function op(mode, fn) {
+    return new Promise(function (ok, no) {
+      var r = indexedDB.open('hospedaje', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('k'); };
+      r.onerror = function () { no(r.error); };
+      r.onsuccess = function () { var db = r.result, t = db.transaction('k', mode), q = fn(t.objectStore('k'));
+        t.oncomplete = function () { db.close(); ok(q && q.result !== undefined ? q.result : null); };
+        t.onerror = t.onabort = function () { db.close(); no(t.error); }; };
+    });
+  }
+  function put(key, v) { return op('readwrite', function (s) { return s.put(v, key); }).catch(function () {}); }
+  function get(key) { return op('readonly', function (s) { return s.get(key); }); }
+  var rep = null, listo = false, tm = 0, cargo = document.getElementById('cargo');
+  function quitarCopia() { if (rep) { rep.remove(); rep = null; } cargo.style.display = 'none'; }
+  /* sin saltos: antes de quitar la copia, la app real abre lo mismo que estás viendo en ella (pestaña, filtros, scroll, registro) */
+  var paso = { n: 0, t: 0 };
+  function vistaCopia() { try { var w = rep && rep.contentWindow; return w && typeof w.__vista === 'function' ? JSON.stringify(w.__vista()) : ''; } catch (e) { return ''; } }
+  function pasarVista(src, origen, vez) {
+    var v = vistaCopia();
+    clearTimeout(paso.t);
+    if (!v || !src) { quitarCopia(); return; }
+    paso = { n: paso.n + 1, t: 0, src: src, origen: origen, v: v, vez: vez || 1 };
+    try { src.postMessage({ hospedaje: 'vista', v: JSON.parse(v), n: paso.n }, origen); } catch (e) { quitarCopia(); return; }
+    paso.t = setTimeout(quitarCopia, 2500);   // si la app no contesta (una versión anterior), la copia se quita igual
+  }
+  /* muestra la última copia guardada en este aparato. cargando = true: hay internet y la app real se está abriendo debajo */
+  function mostrarCopia(cargando) {
+    if (rep || listo) return;
+    Promise.all([get('html'), get('snap')]).then(function (r) {
+      if (rep || listo) return;
+      if (!r[0] || !r[1]) { if (!cargando) { cargo.style.display = 'none'; aviso('Sin conexión. Conéctate a internet para ver las reservas.'); } return; }
+      msg.style.display = 'none';
+      var snap = Object.assign({}, r[1], { cargando: !!cargando });
+      rep = document.createElement('iframe'); rep.className = 'copia';
+      rep.srcdoc = r[0].replace('<head>', function () { return '<head><script>window.__OFF=' + JSON.stringify(snap).replace(/</g, '\\u003c') + '<\/script>'; });
+      document.body.appendChild(rep);
+      cargo.style.display = 'none';
+    }).catch(function () { if (!cargando) { cargo.style.display = 'none'; aviso('Sin conexión. Conéctate a internet para ver las reservas.'); } });
+  }
+  /* si Google tarda mucho, la copia dice que es solo para ver */
+  function tarda() { if (!rep && !listo) { cargo.style.display = 'none'; mostrarCopia(false); } }
+  function abrir() {
+    msg.style.display = 'none';
+    if (/^PEGA_AQUI/.test(APP)) { aviso('Falta poner el link de la app (el que termina en /exec) en la línea APP de esta página.'); document.getElementById('msg-b').style.display = 'none'; return; }
+    if (navigator.onLine === false) { mostrarCopia(false); return; }
+    listo = false; clearTimeout(tm); clearTimeout(paso.t); paso.n++;
+    cargo.className = tema === 'dark' ? 'dark' : ''; if (!rep) cargo.style.display = 'flex';
+    mostrarCopia(true);   // se ve de una vez lo último guardado; la app real carga debajo y la reemplaza al estar lista
+    tm = setTimeout(tarda, 20000);
+    if (fr) fr.remove();
+    fr = document.createElement('iframe');
+    fr.allow = 'clipboard-write; web-share; publickey-credentials-get *; publickey-credentials-create *';
+    fr.src = APP + '?s=1' + (k ? '&k=' + encodeURIComponent(k) : '');
+    document.body.appendChild(fr);
+  }
+  /* PDF del comprobante que manda la app: aquí arriba sí se puede compartir (WhatsApp) o abrir como documento normal */
+  var pdfBox = document.getElementById('pdf');
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || !(/^https:\/\/([a-z0-9-]+\.)*(googleusercontent|google)\.com$/.test(e.origin) || e.origin === location.origin)) return;
+    if (d.hospedaje === 'ready') { listo = true; clearTimeout(tm); if (rep) pasarVista(e.source, e.origin); else quitarCopia(); return; }
+    if (d.hospedaje === 'vista-ok') { if (d.n !== paso.n || !rep) return; clearTimeout(paso.t);   // si alcanzaste a moverte en la copia, se pasa otra vez
+      if (paso.vez < 3 && vistaCopia() !== paso.v) pasarVista(paso.src, paso.origen, paso.vez + 1); else quitarCopia(); return; }
+    if (d.hospedaje === 'html' && typeof d.html === 'string') { put('html', d.html); return; }
+    if (d.hospedaje === 'snap' && d.snap) { put('snap', d.snap); return; }
+    if (d.hospedaje === 'cred') { k = String(d.k || ''); guardar(); return; }
+    if (d.hospedaje === 'salir') { k = ''; guardar(); op('readwrite', function (s) { return s.clear(); }).catch(function () {}); return; }
+    if (d.hospedaje === 'tema') { tema = d.t === 'dark' ? 'dark' : 'light'; try { localStorage.setItem('hospedaje-tema', tema); } catch (x) {} return; }
+    if (d.hospedaje !== 'pdf' || typeof d.b64 !== 'string') return;
+    var bin = atob(d.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    var file = new File([u8], String(d.nombre || 'Comprobante.pdf'), { type: 'application/pdf' });
+    document.getElementById('pdf-n').textContent = d.nombre;
+    var v = document.getElementById('pdf-v'); v.srcdoc = d.html || ''; v.style.display = 'none';
+    var sh = document.getElementById('pdf-s');
+    sh.style.display = navigator.canShare && navigator.canShare({ files: [file] }) ? '' : 'none';   // el PDF se ve arriba; Compartir manda el archivo
+    sh.onclick = function () { navigator.share({ files: [file] }).catch(function () {}); };
+    var dl = document.getElementById('pdf-d'); if (dl.href) URL.revokeObjectURL(dl.href); dl.href = URL.createObjectURL(file); dl.download = file.name;
+    pdfBox.style.display = 'flex';
+  });
+  document.getElementById('pdf-c').addEventListener('click', function () { pdfBox.style.display = 'none'; });
+  document.getElementById('pdf-v-b').addEventListener('click', function () { var v = document.getElementById('pdf-v'); v.style.display = v.style.display === 'none' ? 'block' : 'none'; });
+  document.getElementById('msg-b').addEventListener('click', abrir);
+  window.addEventListener('online', function () { if (!fr || rep) abrir(); });
+  window.addEventListener('offline', function () { if (!listo) mostrarCopia(false); });
+  abrir();
+})();
+</script>
+</body>
+</html>
