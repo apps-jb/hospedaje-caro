@@ -70,7 +70,7 @@ Si sale una ✗ roja, tócala y luego toca **publicar** para leer el error:
 5. Si dice **Google no ha verificado esta aplicación**, toca **Configuración avanzada** y luego **Ir a El Hospedaje de Caro (no seguro)**. Es normal: la app es tuya.
 6. Toca **Permitir** (o **Seleccionar todo** y **Continuar**).
 
-Sale bien si abajo, en el **Registro de ejecución**, dice **Ejecución completada**. En tu Drive aparece la hoja *El Hospedaje de Caro · datos*, y en el reloj de la izquierda (**Activadores**) aparece *sincronizarTodo* cada 30 minutos.
+Sale bien si abajo, en el **Registro de ejecución**, dice **Ejecución completada**. En tu Drive aparece la hoja *El Hospedaje de Caro · datos*, y en el reloj de la izquierda (**Activadores**) aparece *sincronizarTodo* cada 2 horas. Si quieres ver una reserva nueva antes, toca **Sincronizar** en la app.
 
 ### Paso 7. Publicar la app
 1. Arriba a la derecha toca **Implementar** › **Nueva implementación**.

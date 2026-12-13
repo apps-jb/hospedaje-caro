@@ -46,11 +46,11 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-/** Correr UNA vez desde el editor (▶ configurar): da los permisos, crea la hoja y la lectura cada 30 minutos. */
+/** Correr UNA vez desde el editor (▶ configurar): da los permisos, crea la hoja y la lectura cada 2 horas. */
 function configurar() {
   hoja_();
   asegurarDisparador_();
-  return 'Listo: hoja creada y calendarios programados cada 30 minutos.';
+  return 'Listo: hoja creada y calendarios programados cada 2 horas.';
 }
 
 /* ---------- Clave de administradora ---------- */
@@ -364,7 +364,7 @@ function sincronizarAhora(k) {
   return obtenerDatos(k);
 }
 
-/** La corre el disparador cada 30 minutos. */
+/** La corre el disparador cada 2 horas. */
 function sincronizarTodo() {
   return conBloqueo_(function () {
     var ss = hoja_();
@@ -395,9 +395,12 @@ function sincronizarTodo() {
   });
 }
 
+/** Deja un solo disparador de sincronizarTodo, cada 2 horas (borra uno viejo de otra frecuencia). */
 function asegurarDisparador_() {
-  var hay = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'sincronizarTodo'; });
-  if (!hay) ScriptApp.newTrigger('sincronizarTodo').timeBased().everyMinutes(30).create();
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'sincronizarTodo') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('sincronizarTodo').timeBased().everyHours(2).create();
 }
 
 /* ---------- Lógica pura (se prueba con node test/test.js) ---------- */

@@ -617,7 +617,7 @@ function vAjustes(v){
     campo('aj_mediosPago','Medios de pago (separados por coma)','abono','<textarea id="aj_mediosPago">'+esc(a.mediosPago)+'</textarea>',false)+
     campo('aj_categoriasGasto','Categorías de gasto (separadas por coma)','etiqueta','<textarea id="aj_categoriasGasto">'+esc(a.categoriasGasto)+'</textarea>',false)+
     (soloVer?'':'<div class="btnrow" style="justify-content:flex-end">'+botonAj()+'</div>')+'</div>';
-  var hs='<div class="card pad"><div class="h2">'+ico('escudo')+'Seguridad y datos</div><p class="small muted" style="margin:-4px 0 12px">La app lee los calendarios sola cada 30 minutos y solo los lee: no cambia nada en Airbnb ni en Booking. Todo queda en una hoja de Google.</p><div class="btnrow" style="flex-wrap:wrap">'+
+  var hs='<div class="card pad"><div class="h2">'+ico('escudo')+'Seguridad y datos</div><p class="small muted" style="margin:-4px 0 12px">La app lee los calendarios sola cada 2 horas y solo los lee: no cambia nada en Airbnb ni en Booking. Todo queda en una hoja de Google.</p><div class="btnrow" style="flex-wrap:wrap">'+
     (soloVer?'':'<button class="btn" type="button" data-cambiar-clave>'+ico('llave','sm')+'Cambiar clave</button>')+(D.hojaUrl?'<a class="btn" href="'+esc(D.hojaUrl)+'" target="_blank" rel="noopener">'+ico('hoja','sm')+'Abrir la hoja</a>':'')+(soloVer?'':'<button class="btn ghost" type="button" data-salir>'+ico('salida','sm')+'Salir en este aparato</button>')+'</div></div>';
   v.innerHTML='<div class="grid2">'+ha+hc+'</div><div class="grid2">'+hn+hl+'</div>'+hs;
 }
