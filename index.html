@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#7A1E5E">
 <title>El Hospedaje de Caro</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<link rel="icon" type="image/png" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="icon" type="image/png" href="icon-192.png?v=3">
 <style>
   html, body { margin: 0; height: 100%; background: #FBF8FA; }
   iframe { border: 0; position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #FBF8FA; }
@@ -29,7 +29,7 @@
 </style>
 </head>
 <body>
-<div id="cargo"><img src="icon-192.png?v=2" alt=""><div>Cargando reservas…</div></div>
+<div id="cargo"><img src="icon-192.png?v=3" alt=""><div>Cargando reservas…</div></div>
 <div id="msg"><div><div style="font-size:40px">🔒</div><b style="font-size:20px">El Hospedaje de Caro</b><p id="msg-t"></p><button id="msg-b">Reintentar</button>
 </div></div>
 
@@ -57,8 +57,8 @@
       var base = location.origin + location.pathname.replace(/[^\/]*$/, '');
       var man = { name: 'El Hospedaje de Caro', short_name: 'Hospedaje', lang: 'es', id: base, scope: base,
         start_url: base, display: 'standalone', background_color: '#FBF8FA', theme_color: '#7A1E5E',
-        icons: [{ src: base + 'icon-192.png?v=2', sizes: '192x192', type: 'image/png', purpose: 'any' },
-                { src: base + 'icon-512.png?v=2', sizes: '512x512', type: 'image/png', purpose: 'any' }] };
+        icons: [{ src: base + 'icon-192.png?v=3', sizes: '192x192', type: 'image/png', purpose: 'any' },
+                { src: base + 'icon-512.png?v=3', sizes: '512x512', type: 'image/png', purpose: 'any' }] };
       var l = document.createElement('link'); l.rel = 'manifest';
       l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man));
       document.head.appendChild(l);
@@ -153,6 +153,19 @@
   document.getElementById('pdf-v-b').addEventListener('click', function () { var v = document.getElementById('pdf-v'); v.style.display = v.style.display === 'none' ? 'block' : 'none'; });
   document.getElementById('msg-b').addEventListener('click', abrir);
   window.addEventListener('online', function () { if (!fr || rep) abrir(); });
+  /* Link personal de un dueño: ...#acceso=XXXX entra directo con ese usuario. Se guarda en este aparato y se borra de la barra */
+  (function () {
+    var m = /[#&]acceso=([A-Za-z0-9_-]+)/.exec(location.hash || '');
+    if (!m) return;
+    try {
+      var b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+      var nk = decodeURIComponent(escape(atob(b)));
+      if (/^u\|[^|]+\|.+/.test(nk)) {
+        if (nk !== k) { k = nk; guardar(); op('readwrite', function (s) { return s.clear(); }).catch(function () {}); }
+      }
+    } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  })();
   window.addEventListener('offline', function () { if (!listo) mostrarCopia(false); });
   abrir();
 })();

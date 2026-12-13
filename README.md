@@ -90,7 +90,7 @@ En GitHub, como en el paso 4, crea el secreto `DEPLOYMENT_ID` con el ID del paso
 4. Mándame la URL /exec del paso 7 y yo la pongo en esa página. Luego la abres en el celular y la agregas a la pantalla de inicio (en iPhone: Compartir › **Agregar a inicio**; en Android: menú ⋮ › **Instalar app**).
 
 ### Paso 10. Empezar a usarla
-En **Ajustes**, completa cada apartamento (dueño, dirección, color, % de administración) y conecta sus calendarios con **+ Nuevo**:
+En **Configuración** (menú lateral), completa cada apartamento (dueño, dirección, color, % de administración) y conecta sus calendarios con **+ Nuevo**:
 - **Airbnb:** Anuncios › el anuncio › Disponibilidad › Conectar calendarios › Exportar calendario › copiar el enlace.
 - **Booking:** Extranet › Tarifas y disponibilidad › Sincronizar calendarios › Exportar calendario › copiar el enlace.
 
@@ -107,15 +107,16 @@ Un apartamento puede tener varios enlaces (por ejemplo, dos anuncios de Airbnb y
 ## Cómo se calcula el dashboard
 
 - Los ingresos de una reserva cuentan en el mes en que entra el huésped.
-- Comisión: Booking 15 % y Airbnb 3 % por defecto (se cambia en Ajustes); se puede corregir en cada reserva.
+- Comisión: Booking 15 % y Airbnb 3 % por defecto (se cambia en Configuración); se puede corregir en cada reserva.
 - Administración: el % de cada apartamento sobre lo neto (ingresos menos comisión).
 - **Para el dueño** = ingresos − comisión − gastos del apartamento − administración.
 - Ocupación: noches ocupadas del mes sobre las noches del mes.
 
 ## Usuarios y permisos
 
-- La administradora entra solo con su clave y siempre ve y puede hacer todo. La pestaña **Usuarios** es solo suya.
-- En **Usuarios › Categorías y permisos** cada categoría dice qué pestañas ve (Calendario, Reservas, Dashboard, Gastos, Ajustes) y si puede crear, editar o borrar en cada una. En Reservas también se marca si puede registrar abonos. Vienen tres: Asistente, Dueño y Solo ver; se pueden cambiar o crear más.
-- Cada usuario entra con su correo y su clave. Si se le asignan apartamentos, solo ve los datos de esos apartamentos (por ejemplo, un dueño ve solo el suyo).
+- La administradora entra solo con su clave y siempre ve y puede hacer todo. **Configuración** y **Usuarios** están en el menú lateral; Usuarios es solo suya.
+- En **Usuarios › Categorías y permisos** cada categoría dice qué pestañas ve (Calendario, Reservas, Dashboard, Gastos, Configuración) y si puede crear, editar o borrar en cada una. En Reservas también se marca si puede registrar abonos. Vienen tres: Asistente, Dueño y Solo ver; se pueden cambiar o crear más.
+- A cada usuario se le eligen los apartamentos que ve (o «Todos»). Un dueño con un solo apartamento ve solo sus reservas, abonos, gastos y su dashboard; los calendarios privados de Airbnb y Booking no se le muestran.
+- Al guardar un usuario con clave sale su **link personal** (Copiar o Compartir). Al abrirlo en su celular entra directo con su usuario, sin escribir nada; el link se borra de la barra después de abrir. Funciona como su clave: si lo pierde, cámbiale la clave y mándale el link nuevo.
 - Los permisos se revisan en el servidor en cada cambio, así que alguien sin permiso no puede cambiar nada aunque intente desde su pantalla.
 - Las claves de los usuarios se guardan cifradas en la hoja; nadie puede leerlas, ni siquiera la administradora. Si alguien la olvida, se le pone una nueva en su usuario.

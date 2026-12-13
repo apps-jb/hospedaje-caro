@@ -41,7 +41,7 @@ var AJUSTES_DEFECTO = {
   negocioCiudad: 'Montenegro, Quindío',
   horaEntrada: '3:00 p. m.',
   horaSalida: '11:00 a. m.',
-  notaComprobante: 'Gracias por elegirnos. Presenta este comprobante al llegar. Los abonos no son reembolsables salvo acuerdo previo.'
+  notaComprobante: 'Gracias por elegirnos. Presenta este comprobante al llegar. Los reembolsos de abonos aplican según las políticas de la plataforma.'
 };
 
 /* ---------- Página ---------- */
@@ -87,7 +87,7 @@ function quien_(k, ss) {
   if (!u || u.activo === 'no' || u.claveHash !== hk) throw new Error('CLAVE_MALA');
   var cat = categorias_(ss).filter(function (c) { return c.id === u.categoria; })[0] || { id: '', nombre: 'Sin categoría', ve: '', permisos: '' };
   var pm = leerPermisos(cat.ve, cat.permisos);
-  return { admin: false, correo: correo, nombre: u.nombre || correo, categoria: cat.nombre, ve: pm.ve, perm: pm.perm, apts: lista_(u.apts) };
+  return { admin: false, correo: correo, nombre: u.nombre || correo, categoria: cat.nombre, ve: pm.ve, perm: pm.perm, apts: aptsDe(u.apts) };
 }
 function lista_(t) { return String(t || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
 function exigir_(yo, tab, letra) {
@@ -144,6 +144,8 @@ function guardarUsuario(k, u) {
     if (!/^[^\s@|]+@[^\s@|]+\.[^\s@|]+$/.test(correo)) throw new Error('Escribe un correo válido.');
     if (!String(u.nombre || '').trim()) throw new Error('Escribe el nombre.');
     if (!categorias_(ss).some(function (c) { return c.id === u.categoria; })) throw new Error('Elige la categoría.');
+    var aps = lista_(u.apts);
+    if (!aps.length) throw new Error('Elige qué apartamentos puede ver.');
     var filas = leer_(ss, 'Usuarios'), viejo = String(u.correoAnterior || '').toLowerCase();
     var actual = filas.filter(function (x) { return String(x.correo).toLowerCase() === (viejo || correo); })[0];
     if (!viejo && actual) throw new Error('Ya hay un usuario con ese correo.');
@@ -153,7 +155,7 @@ function guardarUsuario(k, u) {
     if (clave && clave.length < 6) throw new Error('La clave debe tener al menos 6 caracteres.');
     if (actual && viejo !== correo && !clave) throw new Error('Si cambias el correo, escribe también una clave nueva.');
     var fila = {
-      correo: correo, nombre: String(u.nombre).trim(), categoria: u.categoria, apts: lista_(u.apts).join(','),
+      correo: correo, nombre: String(u.nombre).trim(), categoria: u.categoria, apts: aps.indexOf('*') >= 0 ? '*' : aps.join(','),
       activo: u.activo === 'no' ? 'no' : 'si', creado: actual ? actual.creado : ahora_(),
       claveHash: clave ? hash_(correo + '|' + clave) : actual.claveHash
     };
@@ -274,6 +276,7 @@ function ajustes_(ss) {
   var a = {};
   Object.keys(AJUSTES_DEFECTO).forEach(function (k) { a[k] = AJUSTES_DEFECTO[k]; });
   leer_(ss, 'Ajustes').forEach(function (f) { if (f.clave in AJUSTES_DEFECTO) a[f.clave] = f.valor; });
+  a.notaComprobante = notaPoliticas(a.notaComprobante);
   return a;
 }
 
@@ -568,6 +571,17 @@ function leerPermisos(ve, permisos) {
 }
 
 /** Deja en los datos solo lo que esta persona puede ver. extra = cosas solo para la administradora. */
+/** Apartamentos de un usuario: "*" (o vacío, de antes) es todos = lista vacía. */
+function aptsDe(t) {
+  var l = String(t || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+  return l.indexOf('*') >= 0 ? [] : l;
+}
+
+/** La nota vieja decía que los abonos no se devuelven; ahora va según las políticas de la plataforma. */
+function notaPoliticas(n) {
+  return String(n == null ? '' : n).replace(/Los abonos no son reembolsables[^.]*\.?/i, 'Los reembolsos de abonos aplican según las políticas de la plataforma.');
+}
+
 function paraUsuario(datos, yo, extra) {
   var d = {}; Object.keys(datos).forEach(function (k) { d[k] = datos[k]; });
   d.yo = { admin: !!yo.admin, nombre: yo.nombre, correo: yo.correo, categoria: yo.categoria, ve: yo.ve, perm: yo.perm, apts: yo.apts };
@@ -697,5 +711,5 @@ function asignarCodigos(reservas) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { leerPermisos: leerPermisos, paraUsuario: paraUsuario, PESTANAS: PESTANAS, parseIcs: parseIcs, clasificar: clasificar, combinarReservas: combinarReservas, sumarDias: sumarDias, asignarCodigos: asignarCodigos };
+  module.exports = { aptsDe: aptsDe, notaPoliticas: notaPoliticas, leerPermisos: leerPermisos, paraUsuario: paraUsuario, PESTANAS: PESTANAS, parseIcs: parseIcs, clasificar: clasificar, combinarReservas: combinarReservas, sumarDias: sumarDias, asignarCodigos: asignarCodigos };
 }

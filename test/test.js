@@ -58,4 +58,9 @@ assert.strictEqual(dU.hojaUrl, undefined); assert.strictEqual(dU.usuarios, undef
 const dA = m.paraUsuario(datos, { admin: true, nombre: 'Admin', correo: '', ve: [], perm: {}, apts: [] }, extra);
 assert.strictEqual(dA.hojaUrl, 'https://hoja'); assert.strictEqual(dA.reservas.length, 2);
 assert.strictEqual(dA.usuarios[0].claveHash, undefined, 'la clave nunca sale del servidor');
+// Apartamentos de cada usuario y nota del comprobante
+assert.strictEqual(JSON.stringify(m.aptsDe('*')), '[]'); assert.strictEqual(JSON.stringify(m.aptsDe('a1, a2')), '["a1","a2"]'); assert.strictEqual(JSON.stringify(m.aptsDe('')), '[]');
+assert.strictEqual(m.notaPoliticas('Gracias por elegirnos. Presenta este comprobante al llegar. Los abonos no son reembolsables salvo acuerdo previo.'),
+  'Gracias por elegirnos. Presenta este comprobante al llegar. Los reembolsos de abonos aplican según las políticas de la plataforma.');
+assert.strictEqual(m.notaPoliticas('Nota propia.'), 'Nota propia.');
 console.log('Todas las pruebas pasaron.');
