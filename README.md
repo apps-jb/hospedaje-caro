@@ -116,8 +116,8 @@ Un apartamento puede tener varios enlaces (por ejemplo, dos anuncios de Airbnb y
 
 ## Usuarios y permisos
 
-- La administradora entra solo con su clave y siempre ve y puede hacer todo. **Configuración** y **Usuarios** están en el menú lateral; Usuarios es solo suya.
-- En **Usuarios › Categorías y permisos** cada categoría dice qué pestañas ve (Calendario, Reservas, Dashboard, Gastos, Configuración) y si puede crear, editar o borrar en cada una. En Reservas también se marca si puede registrar abonos. Vienen tres: Asistente, Dueño y Solo ver; se pueden cambiar o crear más.
+- La administradora entra solo con su clave y siempre ve y puede hacer todo. **Configuración** y **Usuarios** están en el menú lateral (botón ☰ arriba a la izquierda); Calendario, Reservas, Dashboard y Gastos van en la barra principal y no se repiten en el menú. Usuarios es solo suya.
+- En **Usuarios › Categorías y permisos** cada categoría dice qué pestañas ve (Calendario, Reservas, Dashboard, Gastos, Configuración) y si puede crear, editar o borrar en cada una. Crear, editar y borrar en **Calendario** permite manejar las reservas desde el calendario aunque la categoría no tenga la pestaña Reservas (los abonos siguen dependiendo del permiso de abonos en Reservas). En Reservas también se marca si puede registrar abonos. Vienen tres: Asistente, Dueño y Solo ver; se pueden cambiar o crear más.
 - A cada usuario se le eligen los apartamentos que ve (o «Todos»). Un dueño con un solo apartamento ve solo sus reservas, abonos, gastos y su dashboard; los calendarios privados de Airbnb y Booking no se le muestran.
 - Al guardar un usuario con clave sale su **link personal** (Copiar o Compartir). Al abrirlo en su celular entra directo con su usuario, sin escribir nada; el link se borra de la barra después de abrir. Funciona como su clave: si lo pierde, cámbiale la clave y mándale el link nuevo.
 - Los permisos se revisan en el servidor en cada cambio, así que alguien sin permiso no puede cambiar nada aunque intente desde su pantalla.

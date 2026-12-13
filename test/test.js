@@ -63,4 +63,9 @@ assert.strictEqual(JSON.stringify(m.aptsDe('*')), '[]'); assert.strictEqual(JSON
 assert.strictEqual(m.notaPoliticas('Gracias por elegirnos. Presenta este comprobante al llegar. Los abonos no son reembolsables salvo acuerdo previo.'),
   'Gracias por elegirnos. Presenta este comprobante al llegar. Los reembolsos de abonos aplican según las políticas de la plataforma.');
 assert.strictEqual(m.notaPoliticas('Nota propia.'), 'Nota propia.');
+// Crear, editar y borrar en Calendario permite manejar reservas desde allí, pero no los abonos
+const yoCal = { admin: false, perm: { cal: 'ceb', res: '' } };
+m.exigir_(yoCal, 'res', 'c'); m.exigir_(yoCal, 'res', 'e'); m.exigir_(yoCal, 'res', 'b');
+assert.throws(() => m.exigir_(yoCal, 'res', 'a'));
+assert.throws(() => m.exigir_({ admin: false, perm: { cal: '' } }, 'res', 'c'));
 console.log('Todas las pruebas pasaron.');

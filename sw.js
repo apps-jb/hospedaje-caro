@@ -1,5 +1,5 @@
 /* Guarda los archivos de esta página (no tus datos) para que abra rápido. Si cambias algo, sube la versión. */
-var V = 'hospedaje-3';
+var V = 'hospedaje-4';
 var FILES = ['./', './index.html', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return Promise.all(FILES.map(function (f) { return c.add(f).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));

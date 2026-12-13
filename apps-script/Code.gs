@@ -92,7 +92,10 @@ function quien_(k, ss) {
 function lista_(t) { return String(t || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
 function exigir_(yo, tab, letra) {
   if (yo.admin) return;
-  if ((yo.perm[tab] || '').indexOf(letra) < 0) throw new Error('Tu categoría no tiene permiso para hacer esto.');
+  if ((yo.perm[tab] || '').indexOf(letra) >= 0) return;
+  // las reservas también se crean, editan y borran desde el calendario
+  if (tab === 'res' && letra !== 'a' && (yo.perm.cal || '').indexOf(letra) >= 0) return;
+  throw new Error('Tu categoría no tiene permiso para hacer esto.');
 }
 function exigirAdmin_(yo) { if (!yo.admin) throw new Error('Solo la administradora puede hacer esto.'); }
 function aptOk_(yo, aptId) {
@@ -712,5 +715,5 @@ function asignarCodigos(reservas) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { aptsDe: aptsDe, notaPoliticas: notaPoliticas, leerPermisos: leerPermisos, paraUsuario: paraUsuario, PESTANAS: PESTANAS, parseIcs: parseIcs, clasificar: clasificar, combinarReservas: combinarReservas, sumarDias: sumarDias, asignarCodigos: asignarCodigos };
+  module.exports = { exigir_: exigir_, aptsDe: aptsDe, notaPoliticas: notaPoliticas, leerPermisos: leerPermisos, paraUsuario: paraUsuario, PESTANAS: PESTANAS, parseIcs: parseIcs, clasificar: clasificar, combinarReservas: combinarReservas, sumarDias: sumarDias, asignarCodigos: asignarCodigos };
 }
