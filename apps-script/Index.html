@@ -115,13 +115,14 @@ nav.tabs button.on{background:var(--brand);color:var(--brand-ink)}
 .num.hoy span{background:var(--brand);color:var(--brand-ink);border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;padding:0 6px}
 .res{height:24px;margin:0 3px;border-radius:7px;color:#fff;font-size:11.5px;font-weight:600;padding:0 7px;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap;cursor:pointer;border:0;text-align:left;touch-action:manipulation;box-shadow:0 1px 2px rgba(0,0,0,.12);transition:filter .15s}
 .res:hover{filter:brightness(1.08)}
-.res .pl{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:4px;background:rgba(255,255,255,.25);font-size:9.5px;font-weight:700;flex:none}
+.res .txt,.res .txt-c{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.res .txt-c{display:none}
 .res.cut-l{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
 .res.cut-r{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
 .res.bloqueo{opacity:.55;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.28) 0 5px,transparent 5px 10px)}
 .res.choque{outline:2px solid var(--danger);outline-offset:1px}
 .res.fuera{opacity:.45}
-@media (max-width:720px){.wk{min-height:86px}.num{padding:5px 5px 3px;font-size:11.5px}.res{height:20px;font-size:10px;padding:0 4px;margin:0 1px}.res .txt{display:none}.res .pl{width:13px;height:13px;font-size:8.5px}}
+@media (max-width:720px){.wk{min-height:86px}.num{padding:5px 5px 3px;font-size:11.5px}.res{height:20px;font-size:10px;padding:0 4px;margin:0 1px}.res .txt{display:none}.res .txt-c{display:block}}
 
 /* Listas */
 .list{display:flex;flex-direction:column}
@@ -468,14 +469,14 @@ function vCalendario(v){
     var barras=ev.map(function(r){
       var c0=difDias(d0,r._ini)+1, span=difDias(r._ini,r._fin)+1, l=carriles[r.aptId][r._lane];
       var cutL=r.inicio<d0, cutR=sumarDias(r.fin,-1)>d6;
-      var et=r.tipo==='bloqueo'?'Bloqueado':(r.huesped||r.plataforma);
+      var hu=String(r.huesped||'').trim(), et=r.tipo==='bloqueo'?'Bloqueado':(hu||r.plataforma), etC=r.tipo==='bloqueo'?'Bloq.':(hu?hu.split(/\s+/)[0]:r.plataforma);
       var fueraMes=mesDe(r._fin)!==m&&mesDe(r._ini)!==m;
-      return '<button type="button" class="res'+(r.tipo==='bloqueo'?' bloqueo':'')+(ch.set[r.uid]?' choque':'')+(cutL?' cut-l':'')+(cutR?' cut-r':'')+(fueraMes?' fuera':'')+'" data-res="'+esc(r.uid)+'" style="grid-column:'+c0+' / span '+span+';grid-row:'+l.fila+';background-color:'+esc(colorApt(r.aptId))+'" title="'+esc(nombreApt(r.aptId)+' · '+r.plataforma+' · '+fechaC(r.inicio)+' al '+fechaC(r.fin))+'"><span class="pl">'+letraP(r.plataforma)+'</span><span class="txt">'+esc(et)+'</span></button>';
+      return '<button type="button" class="res'+(r.tipo==='bloqueo'?' bloqueo':'')+(ch.set[r.uid]?' choque':'')+(cutL?' cut-l':'')+(cutR?' cut-r':'')+(fueraMes?' fuera':'')+'" data-res="'+esc(r.uid)+'" style="grid-column:'+c0+' / span '+span+';grid-row:'+l.fila+';background-color:'+esc(colorApt(r.aptId))+'" title="'+esc((hu?hu+' · ':'')+nombreApt(r.aptId)+' · '+r.plataforma+' · '+fechaC(r.inicio)+' al '+fechaC(r.fin))+'"><span class="txt">'+esc(et)+'</span><span class="txt-c">'+esc(etC)+'</span></button>';
     }).join('');
     cal+='<div class="wk"><div class="wk-bg">'+bg+'</div><div class="wk-grid">'+nums+barras+'</div></div>';
   }
   cal+='</div>';
-  v.innerHTML=h+cal+'<div class="two">'+movimientos()+'<div class="card pad small muted" style="align-self:start"><div class="h2">'+ico('etiqueta')+'Cómo leer el calendario</div>Cada apartamento va en su propia línea y con su color. La letra dice de dónde viene la reserva: <b>A</b> Airbnb, <b>B</b> Booking, <b>D</b> directa. Las rayas son fechas bloqueadas. Toca una reserva para ver el huésped, los abonos y el comprobante.</div></div>';
+  v.innerHTML=h+cal+'<div class="two">'+movimientos()+'<div class="card pad small muted" style="align-self:start"><div class="h2">'+ico('etiqueta')+'Cómo leer el calendario</div>Cada apartamento va en su propia línea y con su color, y cada reserva muestra el nombre del huésped. Airbnb y Booking no mandan el nombre en el calendario: mientras no lo anotes en la reserva, sale Airbnb o Booking. Las rayas son fechas bloqueadas. Toca una reserva para ver el huésped, los abonos y el comprobante.</div></div>';
 }
 function movimientos(){
   var hoy=hoyStr(), hasta=sumarDias(hoy,7), ev=[];
