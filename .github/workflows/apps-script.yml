@@ -5,7 +5,7 @@ name: Publicar en Apps Script
 on:
   push:
     branches: [main]
-    paths: ['apps-script/**', 'test/**']
+    paths: ['apps-script/**', 'test/**', '.github/workflows/apps-script.yml']
   workflow_dispatch:
 
 concurrency: apps-script
@@ -31,8 +31,13 @@ jobs:
           printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
           printf '{"scriptId":"%s","rootDir":".","scriptExtensions":[".gs"]}' "$SCRIPT_ID" > .clasp.json
           clasp push -f
-          if [ -n "$DEPLOYMENT_ID" ]; then
-            clasp redeploy "$DEPLOYMENT_ID" -d "GitHub ${GITHUB_SHA::7}"
-          else
-            echo "Código subido. Aún no hay DEPLOYMENT_ID: crea la implementación en Apps Script y agrega ese secreto."
+          # Usa el link /exec que abre la app (está en index.html); si no hay, el secreto DEPLOYMENT_ID (sirve el ID solo o el link completo).
+          DEP=$(grep -oE 'macros/s/AKfyc[A-Za-z0-9_-]+/exec' ../index.html | head -1 | cut -d/ -f3 || true)
+          [ -n "$DEP" ] || DEP=$(printf '%s' "$DEPLOYMENT_ID" | grep -oE 'AKfyc[A-Za-z0-9_-]+' | head -1 || true)
+          if [ -z "$DEP" ]; then
+            echo "Código subido. Aún no hay implementación: créala en Apps Script y agrega el secreto DEPLOYMENT_ID."
+            exit 0
           fi
+          OUT=$(clasp redeploy "$DEP" -d "GitHub ${GITHUB_SHA::7}" --json 2>&1) || true
+          echo "$OUT"
+          echo "$OUT" | grep -q '"versionNumber"' || { echo "No se pudo actualizar el link /exec. Revisa que el secreto DEPLOYMENT_ID sea el ID de la implementación (la parte entre /s/ y /exec)."; exit 1; }
