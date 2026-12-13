@@ -75,7 +75,7 @@ Sale bien si abajo, en el **Registro de ejecución**, dice **Ejecución completa
 ### Paso 7. Publicar la app
 1. Arriba a la derecha toca **Implementar** › **Nueva implementación**.
 2. Junto a **Seleccionar tipo** toca el engranaje y elige **Aplicación web**.
-3. Descripción: *Hospedaje*. **Ejecutar como**: *Yo (tu correo)*. **Quién tiene acceso**: *Cualquier persona*.
+3. Descripción: *Hospedaje*. **Ejecutar como**: *Yo (tu correo)*. **Quién tiene acceso**: *Cualquier usuario* (la opción que no dice «con una cuenta de Google»).
 4. Toca **Implementar**.
 5. Copia el **ID de implementación** (es el DEPLOYMENT_ID) y la **URL** que termina en **/exec**. Toca **Listo**.
 6. Abre esa URL /exec **de una vez** y crea la clave de administradora (mínimo 6 caracteres). La primera persona que la abra es la que crea la clave.
