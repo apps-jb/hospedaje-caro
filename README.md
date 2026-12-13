@@ -70,7 +70,7 @@ Si sale una ✗ roja, tócala y luego toca **publicar** para leer el error:
 5. Si dice **Google no ha verificado esta aplicación**, toca **Configuración avanzada** y luego **Ir a El Hospedaje de Caro (no seguro)**. Es normal: la app es tuya.
 6. Toca **Permitir** (o **Seleccionar todo** y **Continuar**).
 
-Sale bien si abajo, en el **Registro de ejecución**, dice **Ejecución completada**. En tu Drive aparece la hoja *El Hospedaje de Caro · datos*, y en el reloj de la izquierda (**Activadores**) aparece *sincronizarTodo* cada 2 horas. Si quieres ver una reserva nueva antes, toca **Sincronizar** en la app.
+Sale bien si abajo, en el **Registro de ejecución**, dice **Ejecución completada**. En tu Drive aparece la hoja *El Hospedaje de Caro · datos*, y en el reloj de la izquierda (**Activadores**) aparece *sincronizarTodo* cada hora (si ya existía uno cada 2 horas, la app lo cambia sola la próxima vez que la abras). Si quieres ver una reserva nueva antes, toca **Sincronizar** en la app.
 
 ### Paso 7. Publicar la app
 1. Arriba a la derecha toca **Implementar** › **Nueva implementación**.
@@ -111,3 +111,11 @@ Un apartamento puede tener varios enlaces (por ejemplo, dos anuncios de Airbnb y
 - Administración: el % de cada apartamento sobre lo neto (ingresos menos comisión).
 - **Para el dueño** = ingresos − comisión − gastos del apartamento − administración.
 - Ocupación: noches ocupadas del mes sobre las noches del mes.
+
+## Usuarios y permisos
+
+- La administradora entra solo con su clave y siempre ve y puede hacer todo. La pestaña **Usuarios** es solo suya.
+- En **Usuarios › Categorías y permisos** cada categoría dice qué pestañas ve (Calendario, Reservas, Dashboard, Gastos, Ajustes) y si puede crear, editar o borrar en cada una. En Reservas también se marca si puede registrar abonos. Vienen tres: Asistente, Dueño y Solo ver; se pueden cambiar o crear más.
+- Cada usuario entra con su correo y su clave. Si se le asignan apartamentos, solo ve los datos de esos apartamentos (por ejemplo, un dueño ve solo el suyo).
+- Los permisos se revisan en el servidor en cada cambio, así que alguien sin permiso no puede cambiar nada aunque intente desde su pantalla.
+- Las claves de los usuarios se guardan cifradas en la hoja; nadie puede leerlas, ni siquiera la administradora. Si alguien la olvida, se le pone una nueva en su usuario.

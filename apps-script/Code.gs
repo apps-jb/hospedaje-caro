@@ -17,8 +17,19 @@ var TABLAS = {
              'origen', 'calId', 'actualizado'],
   Abonos: ['id', 'uid', 'fecha', 'monto', 'medio', 'referencia', 'creado'],
   Gastos: ['id', 'fecha', 'aptId', 'categoria', 'descripcion', 'monto'],
-  Ajustes: ['clave', 'valor']
+  Ajustes: ['clave', 'valor'],
+  Usuarios: ['correo', 'nombre', 'categoria', 'claveHash', 'apts', 'activo', 'creado'],
+  Categorias: ['id', 'nombre', 've', 'permisos']
 };
+
+/* Pestañas y lo que se puede hacer en cada una: c=crear, e=editar, b=borrar, a=registrar abonos (solo Reservas). */
+var PESTANAS = ['cal', 'res', 'dash', 'gas', 'aju'];
+var CATEGORIAS_DEFECTO = [
+  { id: 'asistente', nombre: 'Asistente', ve: 'cal,res,dash,gas', permisos: 'res:ceba;gas:ceb' },
+  { id: 'dueno', nombre: 'Dueño', ve: 'cal,res,dash', permisos: '' },
+  { id: 'ver', nombre: 'Solo ver', ve: 'cal,res', permisos: '' }
+];
+var TODO_ADMIN = { cal: 'ceba', res: 'ceba', dash: 'ceba', gas: 'ceba', aju: 'ceba' };
 var AJUSTES_DEFECTO = {
   comisionBooking: '15',
   comisionAirbnb: '3',
@@ -46,27 +57,55 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-/** Correr UNA vez desde el editor (▶ configurar): da los permisos, crea la hoja y la lectura cada 2 horas. */
+/** Correr UNA vez desde el editor (▶ configurar): da los permisos, crea la hoja y la lectura cada hora. */
 function configurar() {
   hoja_();
   asegurarDisparador_();
-  return 'Listo: hoja creada y calendarios programados cada 2 horas.';
+  return 'Listo: hoja creada y calendarios programados cada hora.';
 }
 
-/* ---------- Clave de administradora ---------- */
+/* ---------- Entrada: administradora (solo clave) o usuario (correo y clave) ---------- */
 
 function hash_(s) {
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'hc|' + String(s), Utilities.Charset.UTF_8));
 }
-function verificar_(k) {
+/**
+ * Quién está usando la app. k es la clave de la administradora, o 'u|correo|clave' para un usuario.
+ * Devuelve { admin, correo, nombre, categoria, ve:[...], perm:{pestaña:'ceba'}, apts:[...] } o lanza CLAVE_MALA.
+ */
+function quien_(k, ss) {
   var h = PropertiesService.getScriptProperties().getProperty('CLAVE_HASH');
   if (!h) throw new Error('SIN_CLAVE');
-  if (!k || hash_(k) !== h) throw new Error('CLAVE_MALA');
+  k = String(k || '');
+  if (!k) throw new Error('CLAVE_MALA');
+  if (hash_(k) === h) return { admin: true, correo: '', nombre: 'Administradora', categoria: 'admin', ve: PESTANAS.concat(['usu']), perm: TODO_ADMIN, apts: [] };
+  var m = /^u\|([^|]+)\|([\s\S]+)$/.exec(k);
+  if (!m) throw new Error('CLAVE_MALA');
+  ss = ss || hoja_();
+  var correo = m[1].trim().toLowerCase(), hk = hash_(correo + '|' + m[2]);
+  var u = leer_(ss, 'Usuarios').filter(function (x) { return String(x.correo).toLowerCase() === correo; })[0];
+  if (!u || u.activo === 'no' || u.claveHash !== hk) throw new Error('CLAVE_MALA');
+  var cat = categorias_(ss).filter(function (c) { return c.id === u.categoria; })[0] || { id: '', nombre: 'Sin categoría', ve: '', permisos: '' };
+  var pm = leerPermisos(cat.ve, cat.permisos);
+  return { admin: false, correo: correo, nombre: u.nombre || correo, categoria: cat.nombre, ve: pm.ve, perm: pm.perm, apts: lista_(u.apts) };
 }
-/** Estado al abrir: si ya hay clave y si la que trae este aparato sirve. */
+function lista_(t) { return String(t || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+function exigir_(yo, tab, letra) {
+  if (yo.admin) return;
+  if ((yo.perm[tab] || '').indexOf(letra) < 0) throw new Error('Tu categoría no tiene permiso para hacer esto.');
+}
+function exigirAdmin_(yo) { if (!yo.admin) throw new Error('Solo la administradora puede hacer esto.'); }
+function aptOk_(yo, aptId) {
+  if (yo.admin || !yo.apts.length) return true;
+  return yo.apts.indexOf(String(aptId || '')) >= 0;
+}
+function exigirApt_(yo, aptId) { if (!aptOk_(yo, aptId)) throw new Error('No tienes acceso a ese apartamento.'); }
+
+/** Estado al abrir: si ya hay clave de administradora y si la que trae este aparato sirve. */
 function estadoClave(k) {
   var h = PropertiesService.getScriptProperties().getProperty('CLAVE_HASH');
-  return { hayClave: !!h, valida: !!(h && k && hash_(k) === h) };
+  if (!h) return { hayClave: false, valida: false };
+  try { quien_(k); return { hayClave: true, valida: true }; } catch (e) { return { hayClave: true, valida: false }; }
 }
 function crearClave(nueva) {
   return conBloqueo_(function () {
@@ -77,11 +116,87 @@ function crearClave(nueva) {
     return obtenerDatos(nueva);
   });
 }
+/** Cambia la clave de quien está entrando (administradora o usuario). */
 function cambiarClave(k, nueva) {
-  verificar_(k);
+  var yo = quien_(k);
   if (String(nueva || '').length < 6) throw new Error('La clave debe tener al menos 6 caracteres.');
-  PropertiesService.getScriptProperties().setProperty('CLAVE_HASH', hash_(nueva));
+  if (yo.admin) { PropertiesService.getScriptProperties().setProperty('CLAVE_HASH', hash_(nueva)); return true; }
+  conBloqueo_(function () {
+    var ss = hoja_();
+    escribir_(ss, 'Usuarios', leer_(ss, 'Usuarios').map(function (u) {
+      if (String(u.correo).toLowerCase() === yo.correo) u.claveHash = hash_(yo.correo + '|' + nueva);
+      return u;
+    }));
+  });
   return true;
+}
+
+/* ---------- Usuarios y categorías (solo la administradora) ---------- */
+
+function categorias_(ss) {
+  return leer_(ss, 'Categorias');
+}
+function guardarUsuario(k, u) {
+  var yo = quien_(k); exigirAdmin_(yo);
+  return conBloqueo_(function () {
+    var ss = hoja_();
+    var correo = String(u && u.correo || '').trim().toLowerCase();
+    if (!/^[^\s@|]+@[^\s@|]+\.[^\s@|]+$/.test(correo)) throw new Error('Escribe un correo válido.');
+    if (!String(u.nombre || '').trim()) throw new Error('Escribe el nombre.');
+    if (!categorias_(ss).some(function (c) { return c.id === u.categoria; })) throw new Error('Elige la categoría.');
+    var filas = leer_(ss, 'Usuarios'), viejo = String(u.correoAnterior || '').toLowerCase();
+    var actual = filas.filter(function (x) { return String(x.correo).toLowerCase() === (viejo || correo); })[0];
+    if (!viejo && actual) throw new Error('Ya hay un usuario con ese correo.');
+    if (viejo && viejo !== correo && filas.some(function (x) { return String(x.correo).toLowerCase() === correo; })) throw new Error('Ya hay un usuario con ese correo.');
+    var clave = String(u.clave || '');
+    if (!actual && clave.length < 6) throw new Error('La clave debe tener al menos 6 caracteres.');
+    if (clave && clave.length < 6) throw new Error('La clave debe tener al menos 6 caracteres.');
+    if (actual && viejo !== correo && !clave) throw new Error('Si cambias el correo, escribe también una clave nueva.');
+    var fila = {
+      correo: correo, nombre: String(u.nombre).trim(), categoria: u.categoria, apts: lista_(u.apts).join(','),
+      activo: u.activo === 'no' ? 'no' : 'si', creado: actual ? actual.creado : ahora_(),
+      claveHash: clave ? hash_(correo + '|' + clave) : actual.claveHash
+    };
+    filas = filas.filter(function (x) { return String(x.correo).toLowerCase() !== (viejo || correo); });
+    filas.push(fila);
+    escribir_(ss, 'Usuarios', filas);
+    return obtenerDatos(k);
+  });
+}
+function borrarUsuario(k, correo) {
+  var yo = quien_(k); exigirAdmin_(yo);
+  return conBloqueo_(function () {
+    var ss = hoja_(); correo = String(correo || '').toLowerCase();
+    escribir_(ss, 'Usuarios', leer_(ss, 'Usuarios').filter(function (x) { return String(x.correo).toLowerCase() !== correo; }));
+    return obtenerDatos(k);
+  });
+}
+function guardarCategoria(k, c) {
+  var yo = quien_(k); exigirAdmin_(yo);
+  return conBloqueo_(function () {
+    var ss = hoja_();
+    var nombre = String(c && c.nombre || '').trim();
+    if (nombre.length < 2) throw new Error('Escribe el nombre de la categoría.');
+    var filas = categorias_(ss), id = c.id || nuevoId_('cat');
+    if (filas.some(function (x) { return x.id !== id && x.nombre.toLowerCase() === nombre.toLowerCase(); })) throw new Error('Ya hay una categoría con ese nombre.');
+    var pm = leerPermisos(c.ve, c.permisos);
+    var fila = { id: id, nombre: nombre, ve: pm.ve.join(','), permisos: PESTANAS.map(function (t) { return t + ':' + (pm.perm[t] || ''); }).join(';') };
+    var hay = false;
+    filas = filas.map(function (x) { if (x.id === id) { hay = true; return fila; } return x; });
+    if (!hay) filas.push(fila);
+    escribir_(ss, 'Categorias', filas);
+    return obtenerDatos(k);
+  });
+}
+function borrarCategoria(k, id) {
+  var yo = quien_(k); exigirAdmin_(yo);
+  return conBloqueo_(function () {
+    var ss = hoja_();
+    var n = leer_(ss, 'Usuarios').filter(function (u) { return u.categoria === id; }).length;
+    if (n) throw new Error('Hay ' + n + (n === 1 ? ' usuario' : ' usuarios') + ' con esta categoría. Cámbiales la categoría primero.');
+    escribir_(ss, 'Categorias', categorias_(ss).filter(function (x) { return x.id !== id; }));
+    return obtenerDatos(k);
+  });
 }
 
 /* ---------- Hoja de datos ---------- */
@@ -104,6 +219,9 @@ function hoja_() {
       sh.getRange('A:Z').setNumberFormat('@');
       sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
       sh.setFrozenRows(1);
+      if (nombre === 'Categorias') {
+        sh.getRange(2, 1, CATEGORIAS_DEFECTO.length, cols.length).setValues(CATEGORIAS_DEFECTO.map(function (c) { return cols.map(function (k) { return c[k]; }); }));
+      }
     } else {
       // columnas nuevas de versiones futuras
       var head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getDisplayValues()[0];
@@ -177,22 +295,29 @@ function guardarFila_(ss, tabla, campoId, fila) {
 /* ---------- API para la página (todas piden la clave) ---------- */
 
 function obtenerDatos(k) {
-  verificar_(k);
   var ss = hoja_();
-  return {
+  var yo = quien_(k, ss);
+  try { asegurarDisparador_(); } catch (e) {}
+  var datos = {
     apartamentos: leer_(ss, 'Apartamentos'),
     calendarios: leer_(ss, 'Calendarios'),
     reservas: leer_(ss, 'Reservas'),
     abonos: leer_(ss, 'Abonos'),
     gastos: leer_(ss, 'Gastos'),
     ajustes: ajustes_(ss),
-    ultimaSincronizacion: PropertiesService.getScriptProperties().getProperty('ULTIMA_SYNC') || '',
-    hojaUrl: ss.getUrl()
+    ultimaSincronizacion: PropertiesService.getScriptProperties().getProperty('ULTIMA_SYNC') || ''
   };
+  return paraUsuario(datos, yo, {
+    hojaUrl: ss.getUrl(),
+    usuarios: leer_(ss, 'Usuarios'),
+    categorias: categorias_(ss)
+  });
 }
 
 function guardarApartamento(k, apt) {
-  verificar_(k);
+  var yo = quien_(k);
+  exigir_(yo, 'aju', apt && apt.id ? 'e' : 'c');
+  if (apt && apt.id) exigirApt_(yo, apt.id); else if (yo.apts.length) throw new Error('No tienes permiso para crear apartamentos.');
   return conBloqueo_(function () {
     if (!apt || !String(apt.nombre || '').trim()) throw new Error('Escribe el nombre del apartamento.');
     var ss = hoja_();
@@ -204,7 +329,7 @@ function guardarApartamento(k, apt) {
 }
 
 function borrarApartamento(k, id) {
-  verificar_(k);
+  var yo = quien_(k); exigir_(yo, 'aju', 'b'); exigirApt_(yo, id);
   return conBloqueo_(function () {
     var ss = hoja_();
     var conReservas = leer_(ss, 'Reservas').some(function (r) { return r.aptId === id && (r.total || r.huesped); });
@@ -217,13 +342,14 @@ function borrarApartamento(k, id) {
 }
 
 function guardarCalendario(k, cal) {
-  verificar_(k);
+  var yo = quien_(k); exigir_(yo, 'aju', cal && cal.id ? 'e' : 'c'); exigirApt_(yo, cal && cal.aptId);
   conBloqueo_(function () {
     if (!cal || !cal.aptId) throw new Error('Elige el apartamento.');
     if (!cal.plataforma) throw new Error('Elige la plataforma.');
     cal.url = String(cal.url || '').trim();
     if (!/^https:\/\//i.test(cal.url)) throw new Error('Pega el enlace completo, que empieza con https://');
     var ss = hoja_();
+    if (cal.id) { var viejo = leer_(ss, 'Calendarios').filter(function (c) { return c.id === cal.id; })[0]; if (viejo) exigirApt_(yo, viejo.aptId); }
     cal.id = cal.id || nuevoId_('cal');
     guardarFila_(ss, 'Calendarios', 'id', limpiar_(cal, ['id', 'aptId', 'plataforma', 'url']));
   });
@@ -231,9 +357,11 @@ function guardarCalendario(k, cal) {
 }
 
 function borrarCalendario(k, id) {
-  verificar_(k);
+  var yo = quien_(k); exigir_(yo, 'aju', 'b');
   return conBloqueo_(function () {
     var ss = hoja_();
+    var cal = leer_(ss, 'Calendarios').filter(function (c) { return c.id === id; })[0];
+    if (cal) exigirApt_(yo, cal.aptId);
     var abonadas = {};
     leer_(ss, 'Abonos').forEach(function (a) { abonadas[a.uid] = true; });
     escribir_(ss, 'Calendarios', leer_(ss, 'Calendarios').filter(function (f) { return f.id !== id; }));
@@ -245,9 +373,11 @@ function borrarCalendario(k, id) {
 }
 
 function guardarReserva(k, res) {
-  verificar_(k);
+  var yo = quien_(k);
+  exigir_(yo, 'res', res && res.uid ? 'e' : 'c');
   return conBloqueo_(function () {
     if (!res || !res.aptId) throw new Error('Elige el apartamento.');
+    exigirApt_(yo, res.aptId);
     if (!res.inicio || !res.fin) throw new Error('Pon la fecha de entrada y de salida.');
     if (res.fin <= res.inicio) throw new Error('La salida debe ser después de la entrada.');
     var ss = hoja_();
@@ -266,6 +396,7 @@ function guardarReserva(k, res) {
     } else {
       filas = filas.map(function (f) {
         if (f.uid !== res.uid) return f;
+        exigirApt_(yo, f.aptId);
         var n = Object.assign({}, f);
         var editables = f.origen === 'ical' ? DATOS : DATOS.concat(['aptId', 'plataforma', 'inicio', 'fin', 'estado']);
         editables.forEach(function (c) { if (c in res) n[c] = res[c] == null ? '' : String(res[c]); });
@@ -279,11 +410,12 @@ function guardarReserva(k, res) {
 }
 
 function borrarReserva(k, uid) {
-  verificar_(k);
+  var yo = quien_(k); exigir_(yo, 'res', 'b');
   return conBloqueo_(function () {
     var ss = hoja_();
     var r = leer_(ss, 'Reservas').filter(function (x) { return x.uid === uid; })[0];
     if (!r) return obtenerDatos(k);
+    exigirApt_(yo, r.aptId);
     if (r.origen === 'ical' && r.estado !== 'cancelada') throw new Error('Esta reserva viene del calendario: se quita sola si la cancelan allá.');
     escribir_(ss, 'Reservas', leer_(ss, 'Reservas').filter(function (x) { return x.uid !== uid; }));
     escribir_(ss, 'Abonos', leer_(ss, 'Abonos').filter(function (a) { return a.uid !== uid; }));
@@ -292,9 +424,12 @@ function borrarReserva(k, uid) {
 }
 
 function guardarAbono(k, ab) {
-  verificar_(k);
+  var yo = quien_(k); exigir_(yo, 'res', 'a');
   return conBloqueo_(function () {
     if (!ab || !ab.uid) throw new Error('Falta la reserva.');
+    var ss0 = hoja_(), rr = leer_(ss0, 'Reservas').filter(function (x) { return x.uid === ab.uid; })[0];
+    if (!rr) throw new Error('No encontré la reserva.');
+    exigirApt_(yo, rr.aptId);
     if (!ab.fecha) throw new Error('Pon la fecha del abono.');
     if (!(Number(ab.monto) > 0)) throw new Error('Escribe el valor del abono.');
     if (!ab.medio) throw new Error('Elige el medio de pago.');
@@ -308,21 +443,29 @@ function guardarAbono(k, ab) {
 }
 
 function borrarAbono(k, id) {
-  verificar_(k);
+  var yo = quien_(k); exigir_(yo, 'res', 'a');
   return conBloqueo_(function () {
     var ss = hoja_();
+    if (yo.apts.length) {
+      var ab = leer_(ss, 'Abonos').filter(function (a) { return a.id === id; })[0];
+      var rr = ab && leer_(ss, 'Reservas').filter(function (x) { return x.uid === ab.uid; })[0];
+      exigirApt_(yo, rr && rr.aptId);
+    }
     escribir_(ss, 'Abonos', leer_(ss, 'Abonos').filter(function (a) { return a.id !== id; }));
     return obtenerDatos(k);
   });
 }
 
 function guardarGasto(k, g) {
-  verificar_(k);
+  var yo = quien_(k); exigir_(yo, 'gas', g && g.id ? 'e' : 'c');
+  if (yo.apts.length && !(g && g.aptId)) throw new Error('Elige uno de tus apartamentos.');
+  exigirApt_(yo, g && g.aptId);
   return conBloqueo_(function () {
     if (!g || !g.fecha) throw new Error('Pon la fecha del gasto.');
     if (!g.categoria) throw new Error('Elige la categoría.');
     if (!(Number(g.monto) > 0)) throw new Error('Escribe el valor del gasto.');
     var ss = hoja_();
+    if (g.id && yo.apts.length) { var g0 = leer_(ss, 'Gastos').filter(function (x) { return x.id === g.id; })[0]; if (g0) exigirApt_(yo, g0.aptId); }
     g.id = g.id || nuevoId_('gas');
     guardarFila_(ss, 'Gastos', 'id', limpiar_(g, TABLAS.Gastos));
     return obtenerDatos(k);
@@ -330,16 +473,18 @@ function guardarGasto(k, g) {
 }
 
 function borrarGasto(k, id) {
-  verificar_(k);
+  var yo = quien_(k); exigir_(yo, 'gas', 'b');
   return conBloqueo_(function () {
     var ss = hoja_();
+    var g0 = leer_(ss, 'Gastos').filter(function (f) { return f.id === id; })[0];
+    if (g0 && yo.apts.length) exigirApt_(yo, g0.aptId);
     escribir_(ss, 'Gastos', leer_(ss, 'Gastos').filter(function (f) { return f.id !== id; }));
     return obtenerDatos(k);
   });
 }
 
 function guardarAjustes(k, a) {
-  verificar_(k);
+  var yo = quien_(k); exigir_(yo, 'aju', 'e');
   return conBloqueo_(function () {
     var ss = hoja_();
     var actual = ajustes_(ss);
@@ -358,13 +503,13 @@ function limpiar_(o, campos) {
 /* ---------- Lectura de calendarios ---------- */
 
 function sincronizarAhora(k) {
-  verificar_(k);
+  quien_(k);
   asegurarDisparador_();
   sincronizarTodo();
   return obtenerDatos(k);
 }
 
-/** La corre el disparador cada 2 horas. */
+/** La corre el disparador cada hora. */
 function sincronizarTodo() {
   return conBloqueo_(function () {
     var ss = hoja_();
@@ -395,15 +540,56 @@ function sincronizarTodo() {
   });
 }
 
-/** Deja un solo disparador de sincronizarTodo, cada 2 horas (borra uno viejo de otra frecuencia). */
+/** Deja un solo disparador de sincronizarTodo, cada hora. Solo lo rehace si cambió la frecuencia o no existe. */
+var FRECUENCIA_SYNC = '1h';
 function asegurarDisparador_() {
-  ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'sincronizarTodo') ScriptApp.deleteTrigger(t);
-  });
-  ScriptApp.newTrigger('sincronizarTodo').timeBased().everyHours(2).create();
+  var props = PropertiesService.getScriptProperties();
+  var hay = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'sincronizarTodo'; });
+  if (hay.length === 1 && props.getProperty('FRECUENCIA_SYNC') === FRECUENCIA_SYNC) return;
+  hay.forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('sincronizarTodo').timeBased().everyHours(1).create();
+  props.setProperty('FRECUENCIA_SYNC', FRECUENCIA_SYNC);
 }
 
 /* ---------- Lógica pura (se prueba con node test/test.js) ---------- */
+
+/** ve='cal,res' y permisos='res:ceb;gas:c' → { ve:['cal','res'], perm:{cal:'',res:'ceb',...} }. Sin "ve" no hay permisos. */
+function leerPermisos(ve, permisos) {
+  var v = String(ve || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return PESTANAS.indexOf(x) >= 0; });
+  var perm = {};
+  PESTANAS.forEach(function (t) { perm[t] = ''; });
+  String(permisos || '').split(';').forEach(function (p) {
+    var kv = p.split(':'), t = String(kv[0] || '').trim();
+    if (PESTANAS.indexOf(t) < 0 || v.indexOf(t) < 0) return;
+    var l = String(kv[1] || '').replace(t === 'res' ? /[^ceba]/g : /[^ceb]/g, '');
+    perm[t] = ['c', 'e', 'b', 'a'].filter(function (x) { return l.indexOf(x) >= 0; }).join('');
+  });
+  return { ve: PESTANAS.filter(function (t) { return v.indexOf(t) >= 0; }), perm: perm };
+}
+
+/** Deja en los datos solo lo que esta persona puede ver. extra = cosas solo para la administradora. */
+function paraUsuario(datos, yo, extra) {
+  var d = {}; Object.keys(datos).forEach(function (k) { d[k] = datos[k]; });
+  d.yo = { admin: !!yo.admin, nombre: yo.nombre, correo: yo.correo, categoria: yo.categoria, ve: yo.ve, perm: yo.perm, apts: yo.apts };
+  if (yo.admin) {
+    d.hojaUrl = extra.hojaUrl;
+    d.usuarios = (extra.usuarios || []).map(function (u) { return { correo: u.correo, nombre: u.nombre, categoria: u.categoria, apts: u.apts, activo: u.activo, creado: u.creado }; });
+    d.categorias = extra.categorias || [];
+    return d;
+  }
+  if (yo.apts.length) {
+    var ok = function (id) { return yo.apts.indexOf(String(id || '')) >= 0; };
+    d.apartamentos = d.apartamentos.filter(function (a) { return ok(a.id); });
+    d.reservas = d.reservas.filter(function (r) { return ok(r.aptId); });
+    var uids = {}; d.reservas.forEach(function (r) { uids[r.uid] = 1; });
+    d.abonos = d.abonos.filter(function (a) { return uids[a.uid]; });
+    d.gastos = d.gastos.filter(function (g) { return ok(g.aptId); });
+    d.calendarios = d.calendarios.filter(function (c) { return ok(c.aptId); });
+  }
+  // los enlaces de calendario funcionan como una clave: solo los ve quien entra a Ajustes
+  if (yo.ve.indexOf('aju') < 0) d.calendarios = d.calendarios.map(function (c) { return { id: c.id, aptId: c.aptId, plataforma: c.plataforma, url: '', ultimaLectura: c.ultimaLectura, ultimoError: c.ultimoError }; });
+  return d;
+}
 
 /** Lee un iCal y devuelve [{uid, inicio, fin, resumen}] con fechas yyyy-MM-dd. */
 function parseIcs(texto) {
@@ -511,5 +697,5 @@ function asignarCodigos(reservas) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { parseIcs: parseIcs, clasificar: clasificar, combinarReservas: combinarReservas, sumarDias: sumarDias, asignarCodigos: asignarCodigos };
+  module.exports = { leerPermisos: leerPermisos, paraUsuario: paraUsuario, PESTANAS: PESTANAS, parseIcs: parseIcs, clasificar: clasificar, combinarReservas: combinarReservas, sumarDias: sumarDias, asignarCodigos: asignarCodigos };
 }

@@ -30,4 +30,32 @@ const conCodigo = r.filter((x) => x.codigo).sort((x, y) => (x.codigo < y.codigo 
 assert.ok(conCodigo.length >= 2);
 assert.ok(conCodigo.every((x) => /^HC-\d{4}$/.test(x.codigo)));
 assert.ok(r.filter((x) => x.tipo === 'bloqueo').every((x) => !x.codigo));
+
+// Permisos por categoría: sin "ver" una pestaña no hay permisos en ella; Abonos solo en Reservas
+let pm = m.leerPermisos('cal,res,gas', 'res:ceba;gas:cebx;aju:ceb;cal:c');
+assert.deepStrictEqual(Array.from(pm.ve), ['cal', 'res', 'gas']);
+assert.strictEqual(pm.perm.res, 'ceba'); assert.strictEqual(pm.perm.gas, 'ceb');
+assert.strictEqual(pm.perm.aju, '', 'sin ver Ajustes no puede cambiar Ajustes');
+pm = m.leerPermisos('gas', 'gas:a');
+assert.strictEqual(pm.perm.gas, '', 'abonos solo existe en Reservas');
+
+// Un usuario con apartamentos asignados solo recibe esos datos, sin enlaces de calendario ni hoja
+const datos = {
+  apartamentos: [{ id: 'A' }, { id: 'B' }],
+  calendarios: [{ id: 'c1', aptId: 'A', url: 'https://x/a.ics' }, { id: 'c2', aptId: 'B', url: 'https://x/b.ics' }],
+  reservas: [{ uid: 'r1', aptId: 'A' }, { uid: 'r2', aptId: 'B' }],
+  abonos: [{ id: 'ab1', uid: 'r1' }, { id: 'ab2', uid: 'r2' }],
+  gastos: [{ id: 'g1', aptId: 'A' }, { id: 'g2', aptId: '' }], ajustes: {}
+};
+const extra = { hojaUrl: 'https://hoja', usuarios: [{ correo: 'a@b.co', claveHash: 'secreto' }], categorias: [] };
+const yoD = { admin: false, nombre: 'Dueño A', correo: 'd@a.co', ve: ['cal', 'dash'], perm: {}, apts: ['A'] };
+const dU = m.paraUsuario(datos, yoD, extra);
+assert.deepStrictEqual(dU.reservas.map((x) => x.uid), ['r1']);
+assert.deepStrictEqual(dU.abonos.map((x) => x.id), ['ab1']);
+assert.deepStrictEqual(dU.gastos.map((x) => x.id), ['g1']);
+assert.strictEqual(dU.calendarios.length, 1); assert.strictEqual(dU.calendarios[0].url, '');
+assert.strictEqual(dU.hojaUrl, undefined); assert.strictEqual(dU.usuarios, undefined);
+const dA = m.paraUsuario(datos, { admin: true, nombre: 'Admin', correo: '', ve: [], perm: {}, apts: [] }, extra);
+assert.strictEqual(dA.hojaUrl, 'https://hoja'); assert.strictEqual(dA.reservas.length, 2);
+assert.strictEqual(dA.usuarios[0].claveHash, undefined, 'la clave nunca sale del servidor');
 console.log('Todas las pruebas pasaron.');
