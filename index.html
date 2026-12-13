@@ -47,7 +47,7 @@
      Cambia SOLO la línea APP: la URL de tu implementación (la que termina en /exec). La clave nunca va aquí: se escribe en la app y queda guardada en este aparato. -->
 <script>
 (function () {
-  var APP = 'PEGA_AQUI_EL_LINK_EXEC';
+  var APP = 'https://script.google.com/macros/s/AKfycbwWkvUpzHPz4UJDQguN44G9a6gx-P_oZGueEQmTICSM5ZMqhWbJqh3sY8TZHq3zrym9CQ/exec';
   var KEY = 'hospedaje-clave', k = '', tema = '';
   try { k = localStorage.getItem(KEY) || ''; tema = localStorage.getItem('hospedaje-tema') || ''; } catch (e) {}
   function guardar() { try { if (k) localStorage.setItem(KEY, k); else localStorage.removeItem(KEY); } catch (e) {} }
