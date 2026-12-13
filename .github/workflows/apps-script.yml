@@ -1,5 +1,5 @@
 # Cada cambio en apps-script/ que llega a main se sube solo a Apps Script y actualiza la MISMA implementación (el link /exec no cambia).
-# Secretos (Settings > Secrets and variables > Actions): CLASPRC_JSON, SCRIPT_ID y DEPLOYMENT_ID.
+# Secretos (Settings > Secrets and variables > Actions): CLASPRC_JSON, SCRIPT_ID y DEPLOYMENT_ID (este último se agrega después de la primera implementación).
 name: Publicar en Apps Script
 
 on:
@@ -27,8 +27,12 @@ jobs:
           SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
           DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
         run: |
-          test -n "$CLASPRC_JSON" && test -n "$SCRIPT_ID" && test -n "$DEPLOYMENT_ID" || { echo "Faltan los secretos CLASPRC_JSON, SCRIPT_ID o DEPLOYMENT_ID"; exit 1; }
+          test -n "$CLASPRC_JSON" && test -n "$SCRIPT_ID" || { echo "Faltan los secretos CLASPRC_JSON o SCRIPT_ID"; exit 1; }
           printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
           printf '{"scriptId":"%s","rootDir":".","scriptExtensions":[".gs"]}' "$SCRIPT_ID" > .clasp.json
           clasp push -f
-          clasp redeploy "$DEPLOYMENT_ID" -d "GitHub ${GITHUB_SHA::7}"
+          if [ -n "$DEPLOYMENT_ID" ]; then
+            clasp redeploy "$DEPLOYMENT_ID" -d "GitHub ${GITHUB_SHA::7}"
+          else
+            echo "Código subido. Aún no hay DEPLOYMENT_ID: crea la implementación en Apps Script y agrega ese secreto."
+          fi
