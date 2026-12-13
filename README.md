@@ -11,20 +11,91 @@ La app **solo lee** los calendarios de Airbnb y Booking. No cambia nada allá: n
 - `.github/workflows/apps-script.yml`: cada cambio en `apps-script/` se sube solo a Apps Script.
 - `test/test.js`: pruebas de la lectura de calendarios (`node test/test.js`).
 
-## Instalación (una sola vez)
+## Instalación paso a paso
 
-1. **Proyecto de Apps Script.** En script.google.com, crea un proyecto nuevo llamado *El Hospedaje de Caro*. En Configuración del proyecto copia el **ID de la secuencia de comandos** (SCRIPT_ID).
-2. **Secretos del repositorio.** En GitHub, Settings › Secrets and variables › Actions, crea:
-   - `CLASPRC_JSON`: el mismo valor que ya usa el repositorio de VMA.
-   - `SCRIPT_ID`: el del paso 1.
-   - `DEPLOYMENT_ID`: lo creas en el paso 4; mientras tanto, la acción fallará en el último paso, y eso es normal.
-3. **Subir el código.** En Actions, corre *Publicar en Apps Script* (o haz cualquier cambio en `apps-script/`). El código queda en el proyecto.
-4. **Implementar.** En el editor de Apps Script: Implementar › Nueva implementación › Aplicación web, *Ejecutar como: Yo*, *Quién tiene acceso: Cualquier usuario*. Copia el **ID de implementación** (va en el secreto `DEPLOYMENT_ID`) y el **link que termina en /exec**.
-5. **Dar permisos.** En el editor, elige la función `configurar` y dale ▶ Ejecutar. Acepta los permisos. Esto crea la hoja de datos y la lectura de calendarios cada 30 minutos.
-6. **Página de GitHub.** En `index.html`, cambia la línea `var APP = 'PEGA_AQUI_EL_LINK_EXEC';` por el link /exec. Para GitHub Pages gratis el repositorio debe ser público: Settings › General › Change visibility, y luego Settings › Pages › Deploy from a branch › `main` / `(root)`. La app queda en `https://apps-jb.github.io/hospedaje-caro/`.
-7. **Primera entrada.** Abre la app: pide crear la clave de administradora (mínimo 6 caracteres). Luego, en **Ajustes**, completa cada apartamento (dueño, dirección, color, % de administración) y pega los enlaces de calendario.
+Hazlo con la cuenta de Google que va a ser dueña de los datos (la hoja de reservas queda en su Drive), en un computador.
 
-La clave y los datos de los huéspedes no están en este repositorio: viven en la hoja de Google y en las propiedades del proyecto de Apps Script.
+### Paso 1. Encender la API de Apps Script
+1. Abre https://script.google.com/home/usersettings
+2. Donde dice **API de Google Apps Script**, si está en Desactivado, tócalo y ponlo en **Activado**.
+
+Sale bien si queda en Activado. Si ya usas VMA o Lumina con GitHub, seguramente ya está encendida.
+
+### Paso 2. Crear el proyecto de Apps Script
+1. Abre https://script.google.com y toca **Nuevo proyecto** (arriba a la izquierda).
+2. Arriba, donde dice **Proyecto sin título**, tócalo, escribe *El Hospedaje de Caro* y toca **Cambiar nombre**.
+3. En el menú de la izquierda toca el engranaje **Configuración del proyecto**.
+4. En **IDs**, junto a **ID de secuencia de comandos**, toca **Copiar**. Guárdalo en una nota: es el **SCRIPT_ID**.
+
+No pegues código aquí: GitHub lo sube solo en el paso 5.
+
+### Paso 3. Conseguir CLASPRC_JSON
+Es el permiso que deja a GitHub subir código a tu Apps Script. Es el mismo valor que ya tiene el repositorio de VMA, pero GitHub no deja ver un secreto guardado. Busca si lo tienes guardado en una nota o en el archivo `.clasprc.json` del computador donde configuraste VMA (en Windows está en `C:\Users\TU_USUARIO\.clasprc.json`; en Mac, en tu carpeta de usuario, y se ve con Cmd + Shift + punto).
+
+Si no lo encuentras, créalo de nuevo (necesitas Node.js, de https://nodejs.org):
+1. Abre la Terminal (Mac) o el Símbolo del sistema (Windows).
+2. Escribe `npm install -g @google/clasp` y Enter.
+3. Escribe `clasp login` y Enter. Se abre Google: elige la misma cuenta del paso 2 y toca **Permitir**.
+4. Abre el archivo `.clasprc.json` que se acaba de crear y copia **todo** su contenido, desde la primera `{` hasta la última `}`.
+
+Ojo: si creas uno nuevo, el de VMA puede dejar de servir. En ese caso pon este mismo valor también en el secreto CLASPRC_JSON del repositorio de VMA.
+
+### Paso 4. Guardar los secretos en GitHub
+1. Abre https://github.com/apps-jb/hospedaje-caro
+2. Toca **Settings** (arriba a la derecha, con un engranaje).
+3. En el menú de la izquierda: **Secrets and variables** › **Actions**.
+4. Toca **New repository secret**. En **Name** escribe `SCRIPT_ID`, en **Secret** pega el ID del paso 2 y toca **Add secret**.
+5. Otra vez **New repository secret**: Name `CLASPRC_JSON`, Secret el contenido del paso 3, **Add secret**.
+
+Sale bien si en la lista ves los dos nombres.
+
+### Paso 5. Subir el código a Apps Script
+1. En el repositorio, toca la pestaña **Actions**.
+2. A la izquierda toca **Publicar en Apps Script**.
+3. A la derecha toca **Run workflow** y luego el botón verde **Run workflow**.
+4. Espera uno o dos minutos y recarga la página.
+
+Sale bien si aparece un círculo verde con ✓. Vuelve al proyecto de Apps Script y recarga: deben verse los archivos **Code.gs** e **Index.html**.
+
+Si sale una ✗ roja, tócala y luego toca **publicar** para leer el error:
+- *Faltan los secretos*: revisa que los nombres estén escritos igual que en el paso 4.
+- *User has not enabled the Apps Script API*: haz el paso 1 y vuelve a correrlo.
+- *invalid_grant* o *unauthorized*: el CLASPRC_JSON ya no sirve; haz de nuevo el paso 3 y reemplázalo (toca el secreto › **Update secret**).
+
+### Paso 6. Dar permisos y crear la hoja
+1. En el editor de Apps Script, abre **Code.gs**.
+2. Arriba, en la lista de funciones (junto a **Depurar**), elige **configurar**.
+3. Toca **Ejecutar**.
+4. Sale **Se necesita autorización**: toca **Revisar permisos**, elige tu cuenta.
+5. Si dice **Google no ha verificado esta aplicación**, toca **Configuración avanzada** y luego **Ir a El Hospedaje de Caro (no seguro)**. Es normal: la app es tuya.
+6. Toca **Permitir** (o **Seleccionar todo** y **Continuar**).
+
+Sale bien si abajo, en el **Registro de ejecución**, dice **Ejecución completada**. En tu Drive aparece la hoja *El Hospedaje de Caro · datos*, y en el reloj de la izquierda (**Activadores**) aparece *sincronizarTodo* cada 30 minutos.
+
+### Paso 7. Publicar la app
+1. Arriba a la derecha toca **Implementar** › **Nueva implementación**.
+2. Junto a **Seleccionar tipo** toca el engranaje y elige **Aplicación web**.
+3. Descripción: *Hospedaje*. **Ejecutar como**: *Yo (tu correo)*. **Quién tiene acceso**: *Cualquier persona*.
+4. Toca **Implementar**.
+5. Copia el **ID de implementación** (es el DEPLOYMENT_ID) y la **URL** que termina en **/exec**. Toca **Listo**.
+6. Abre esa URL /exec **de una vez** y crea la clave de administradora (mínimo 6 caracteres). La primera persona que la abra es la que crea la clave.
+
+### Paso 8. Último secreto
+En GitHub, como en el paso 4, crea el secreto `DEPLOYMENT_ID` con el ID del paso 7. Desde ahora, cada cambio que suba se publica solo y el link /exec nunca cambia.
+
+### Paso 9. La página de GitHub (para instalarla en el celular)
+1. En el repositorio: **Settings** › **General**, baja hasta el final (**Danger Zone**) › **Change visibility** › **Change to public** y confirma. Solo queda público el código: las reservas, los huéspedes y la clave están en tu hoja de Google, no en GitHub.
+2. **Settings** › **Pages**. En **Source** elige **Deploy from a branch**; en **Branch** elige **main** y **/(root)**; toca **Save**.
+3. Espera dos minutos y recarga: arriba sale **Your site is live at** https://apps-jb.github.io/hospedaje-caro/
+4. Mándame la URL /exec del paso 7 y yo la pongo en esa página. Luego la abres en el celular y la agregas a la pantalla de inicio (en iPhone: Compartir › **Agregar a inicio**; en Android: menú ⋮ › **Instalar app**).
+
+### Paso 10. Empezar a usarla
+En **Ajustes**, completa cada apartamento (dueño, dirección, color, % de administración) y conecta sus calendarios con **+ Nuevo**:
+- **Airbnb:** Anuncios › el anuncio › Disponibilidad › Conectar calendarios › Exportar calendario › copiar el enlace.
+- **Booking:** Extranet › Tarifas y disponibilidad › Sincronizar calendarios › Exportar calendario › copiar el enlace.
+
+### Plan B, si GitHub no sube el código
+Abre los archivos `apps-script/Code.gs` e `apps-script/Index.html` en GitHub, toca el ícono de copiar, y pégalos a mano en el editor de Apps Script (en Index.html: **+** › **HTML**, nombre `Index`). Sigue desde el paso 6.
 
 ## Enlaces de calendario
 
