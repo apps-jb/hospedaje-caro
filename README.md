@@ -112,6 +112,8 @@ Un apartamento puede tener varios enlaces (por ejemplo, dos anuncios de Airbnb y
 - **Para el dueño** = ingresos − comisión − gastos del apartamento − administración.
 - Ocupación: noches ocupadas del mes sobre las noches del mes.
 
+- En el calendario, cada reserva lleva un sello redondo con el canal: coral = Airbnb, azul = Booking, dorado = directa. Al abrirla sale el **anuncio** por el que llegó. El nombre del anuncio se escribe al conectar o editar cada calendario (si no, sale «Anuncio de Airbnb · apartamento»).
+
 ## Usuarios y permisos
 
 - La administradora entra solo con su clave y siempre ve y puede hacer todo. **Configuración** y **Usuarios** están en el menú lateral; Usuarios es solo suya.

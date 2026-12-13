@@ -11,7 +11,7 @@ var APP_NOMBRE = 'El Hospedaje de Caro';
 var HOJA_NOMBRE = 'El Hospedaje de Caro · datos';
 var TABLAS = {
   Apartamentos: ['id', 'nombre', 'dueno', 'telefonoDueno', 'direccion', 'color', 'administracion', 'activo'],
-  Calendarios: ['id', 'aptId', 'plataforma', 'url', 'ultimaLectura', 'ultimoError'],
+  Calendarios: ['id', 'aptId', 'plataforma', 'url', 'ultimaLectura', 'ultimoError', 'anuncio'],
   Reservas: ['uid', 'codigo', 'aptId', 'plataforma', 'inicio', 'fin', 'resumen', 'tipo', 'estado',
              'huesped', 'documento', 'telefono', 'correo', 'personas', 'total', 'comision', 'notas',
              'origen', 'calId', 'actualizado'],
@@ -354,7 +354,8 @@ function guardarCalendario(k, cal) {
     var ss = hoja_();
     if (cal.id) { var viejo = leer_(ss, 'Calendarios').filter(function (c) { return c.id === cal.id; })[0]; if (viejo) exigirApt_(yo, viejo.aptId); }
     cal.id = cal.id || nuevoId_('cal');
-    guardarFila_(ss, 'Calendarios', 'id', limpiar_(cal, ['id', 'aptId', 'plataforma', 'url']));
+    cal.anuncio = String(cal.anuncio || '').trim().slice(0, 80);
+    guardarFila_(ss, 'Calendarios', 'id', limpiar_(cal, ['id', 'aptId', 'plataforma', 'url', 'anuncio']));
   });
   return sincronizarAhora(k);
 }
@@ -601,7 +602,7 @@ function paraUsuario(datos, yo, extra) {
     d.calendarios = d.calendarios.filter(function (c) { return ok(c.aptId); });
   }
   // los enlaces de calendario funcionan como una clave: solo los ve quien entra a Ajustes
-  if (yo.ve.indexOf('aju') < 0) d.calendarios = d.calendarios.map(function (c) { return { id: c.id, aptId: c.aptId, plataforma: c.plataforma, url: '', ultimaLectura: c.ultimaLectura, ultimoError: c.ultimoError }; });
+  if (yo.ve.indexOf('aju') < 0) d.calendarios = d.calendarios.map(function (c) { return { id: c.id, aptId: c.aptId, plataforma: c.plataforma, anuncio: c.anuncio, url: '', ultimaLectura: c.ultimaLectura, ultimoError: c.ultimoError }; });
   return d;
 }
 

@@ -200,8 +200,16 @@ nav.tabs button:active{transform:scale(.95)}
 .res.cut-r{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
 .res.bloqueo{opacity:.55;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.28) 0 5px,transparent 5px 10px)}
 .res.choque{outline:2px solid var(--danger);outline-offset:1px}
+/* Canal de cada reserva: sello redondo con el color de la plataforma */
+.pf{flex:none;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:999px;color:#fff;font:700 9.5px/1 Inter,system-ui,sans-serif;text-transform:lowercase;box-shadow:0 0 0 1.5px #fff;font-style:normal}
+.pf-airbnb{background:#FF5A5F}.pf-booking{background:#1F5FD1}.pf-directa{background:#D9961A}.pf-otra{background:#7A7180}
+.res .pf{margin-left:-2px}
+.leyenda{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:-4px 2px 10px;font-size:12px;color:var(--muted)}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.pill.canal{gap:6px;padding-left:3px;background:var(--surface2);color:var(--ink)}
+.pill.canal .pf{box-shadow:none}
 .res.fuera{opacity:.45}
-@media (max-width:720px){.wk{min-height:86px}.num{padding:5px 5px 3px;font-size:11.5px}.res{height:20px;font-size:10px;padding:0 4px;margin:0 1px}.res .txt{display:none}.res .txt-c{display:block}}
+@media (max-width:720px){.wk{min-height:86px}.num{padding:5px 5px 3px;font-size:11.5px}.res{height:20px;font-size:10px;padding:0 4px;margin:0 1px;gap:3px}.res .txt{display:none}.res .txt-c{display:block}.res .pf{width:13px;height:13px;font-size:8px;margin-left:-1px}}
 
 /* Listas */
 .list{display:flex;flex-direction:column}
@@ -210,7 +218,8 @@ nav.tabs button:active{transform:scale(.95)}
 .item:hover{background:var(--surface2)}
 .item{transition:background .15s}
 .item:active{background:var(--brand-soft)}
-.lead{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.lead{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none;position:relative}
+.lead .pf.esq{position:absolute;right:-5px;bottom:-5px;box-shadow:0 0 0 2px var(--surface)}
 .lead .ico{width:18px;height:18px}
 .item .main{flex:1;min-width:0}
 .item .main b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -463,6 +472,15 @@ function pct(v){return (Math.round(v*10)/10).toLocaleString('es-CO')+' %';}
 function noches(r){return Math.max(0,difDias(r.inicio,r.fin));}
 function cuenta(r){return r.estado==='activa'&&r.tipo==='reserva';}
 function letraP(p){p=String(p||'');return p==='Airbnb'?'A':p==='Booking'?'B':p==='Directa'?'D':'O';}
+function clavePf(p){p=String(p||'');return p==='Airbnb'?'airbnb':p==='Booking'?'booking':p==='Directa'?'directa':'otra';}
+function sello(p){return '<i class="pf pf-'+clavePf(p)+'" aria-hidden="true">'+letraP(p).toLowerCase()+'</i>';}
+function calDe(r){return r&&r.calId?(D.calendarios||[]).filter(function(c){return c.id===r.calId;})[0]:null;}
+function nombreAnuncio(c){
+  if(c.anuncio)return c.anuncio;
+  var mism=(D.calendarios||[]).filter(function(x){return x.aptId===c.aptId&&x.plataforma===c.plataforma;});
+  return 'Anuncio de '+c.plataforma+(mism.length>1?' '+(mism.indexOf(c)+1):'')+' · '+nombreApt(c.aptId);
+}
+function anuncioDe(r){var c=calDe(r);return c?nombreAnuncio(c):(r.origen==='ical'?'Anuncio de '+r.plataforma:r.plataforma==='Directa'?'Reserva directa, sin anuncio':'Anotada a mano');}
 function lista(s){return String(s||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
 
 /* ================= Estado ================= */
@@ -612,6 +630,9 @@ function vCalendario(v){
   var desfase=(diaSem(ini)+6)%7, inicioGrid=sumarDias(ini,-desfase), semanas=Math.ceil((desfase+n)/7);
   var orden={};vis.forEach(function(a,i){orden[a.id]=i;});
   var activas=(D.reservas||[]).filter(function(r){return r.estado==='activa'&&r.tipo!=='espejo'&&r.aptId in orden;});
+  var hay={};activas.forEach(function(r){hay[clavePf(r.plataforma)]=r.plataforma;});
+  var ley=['Airbnb','Booking','Directa'].concat(hay.otra?['Otra']:[]);
+  h+='<div class="leyenda" aria-label="Canales">'+ley.map(function(p){return '<span>'+sello(p)+(p==='Otra'?'Otro canal':p)+'</span>';}).join('')+'</div>';
   var cal='<div class="card cal"><div class="cal-head">'+SEMANA.map(function(d){return '<div>'+d+'</div>';}).join('')+'</div>';
   for(var w=0;w<semanas;w++){
     var d0=sumarDias(inicioGrid,w*7), d6=sumarDias(d0,6), bg='', nums='';
@@ -636,12 +657,12 @@ function vCalendario(v){
       var cutL=r.inicio<d0, cutR=sumarDias(r.fin,-1)>d6;
       var hu=String(r.huesped||'').trim(), et=r.tipo==='bloqueo'?'Bloqueado':(hu||r.plataforma), etC=r.tipo==='bloqueo'?'Bloq.':(hu?hu.split(/\s+/)[0]:r.plataforma);
       var fueraMes=mesDe(r._fin)!==m&&mesDe(r._ini)!==m;
-      return '<button type="button" class="res'+(r.tipo==='bloqueo'?' bloqueo':'')+(ch.set[r.uid]?' choque':'')+(cutL?' cut-l':'')+(cutR?' cut-r':'')+(fueraMes?' fuera':'')+'" data-res="'+esc(r.uid)+'" style="grid-column:'+c0+' / span '+span+';grid-row:'+l.fila+';background-color:'+esc(colorApt(r.aptId))+'" title="'+esc((hu?hu+' · ':'')+nombreApt(r.aptId)+' · '+r.plataforma+' · '+fechaC(r.inicio)+' al '+fechaC(r.fin))+'"><span class="txt">'+esc(et)+'</span><span class="txt-c">'+esc(etC)+'</span></button>';
+      return '<button type="button" class="res'+(r.tipo==='bloqueo'?' bloqueo':'')+(ch.set[r.uid]?' choque':'')+(cutL?' cut-l':'')+(cutR?' cut-r':'')+(fueraMes?' fuera':'')+'" data-res="'+esc(r.uid)+'" style="grid-column:'+c0+' / span '+span+';grid-row:'+l.fila+';background-color:'+esc(colorApt(r.aptId))+'" title="'+esc((hu?hu+' · ':'')+nombreApt(r.aptId)+' · '+r.plataforma+' · '+fechaC(r.inicio)+' al '+fechaC(r.fin))+'" aria-label="'+esc((r.tipo==='bloqueo'?'Bloqueado':(hu||'Reserva'))+' por '+r.plataforma+', '+nombreApt(r.aptId))+'">'+sello(r.plataforma)+'<span class="txt">'+esc(et)+'</span><span class="txt-c">'+esc(etC)+'</span></button>';
     }).join('');
     cal+='<div class="wk"><div class="wk-bg">'+bg+'</div><div class="wk-grid">'+nums+barras+'</div></div>';
   }
   cal+='</div>';
-  v.innerHTML=h+cal+'<div class="two">'+movimientos()+'<div class="card pad small muted" style="align-self:start"><div class="h2">'+ico('etiqueta')+'Cómo leer el calendario</div>Cada apartamento va en su propia línea y con su color, y cada reserva muestra el nombre del huésped. Airbnb y Booking no mandan el nombre en el calendario: mientras no lo anotes en la reserva, sale Airbnb o Booking. Las rayas son fechas bloqueadas. Toca una reserva para ver el huésped, los abonos y el comprobante.'+(nuevaOk?' Toca un día vacío para crear una reserva ese día.':'')+' En el celular, desliza el calendario a los lados para cambiar de mes.</div></div>';
+  v.innerHTML=h+cal+'<div class="two">'+movimientos()+'<div class="card pad small muted" style="align-self:start"><div class="h2">'+ico('etiqueta')+'Cómo leer el calendario</div>Cada apartamento va en su propia línea y con su color, y cada reserva muestra el nombre del huésped. El sello redondo al inicio dice por dónde llegó: rojo coral es Airbnb, azul es Booking y dorado es directa. Airbnb y Booking no mandan el nombre en el calendario: mientras no lo anotes en la reserva, sale Airbnb o Booking. Las rayas son fechas bloqueadas. Toca una reserva para ver el huésped, los abonos y el comprobante.'+(nuevaOk?' Toca un día vacío para crear una reserva ese día.':'')+' En el celular, desliza el calendario a los lados para cambiar de mes.</div></div>';
   if(vCalendario.dir){var ce=v.querySelector('.cal');if(ce)ce.classList.add(vCalendario.dir>0?'desliza-izq':'desliza-der');vCalendario.dir=0;}
 }
 function movimientos(){
@@ -652,7 +673,7 @@ function movimientos(){
   });
   ev.sort(function(a,b){return a.f<b.f?-1:a.f>b.f?1:(a.t==='sale'?-1:1);});
   return '<div class="card"><div class="sec-h"><h3>'+ico('calendario')+'Entradas y salidas · próximos 7 días</h3></div><div class="list">'+(ev.length?ev.map(function(e){
-    return '<button type="button" class="item" data-res="'+esc(e.r.uid)+'"><div class="lead" style="background:'+esc(colorApt(e.r.aptId))+'">'+ico(e.t==='entra'?'entrada':'salida')+'</div><div class="main"><b>'+(e.t==='entra'?'Entra ':'Sale ')+esc(e.r.huesped||'huésped de '+e.r.plataforma)+'</b><span>'+esc(nombreApt(e.r.aptId))+' · '+(e.f===hoy?'hoy':fechaL(e.f).split(',')[0]+' '+fechaC(e.f))+'</span></div><div class="end">'+(e.t==='entra'?pillPago(e.r):'')+'</div></button>';
+    return '<button type="button" class="item" data-res="'+esc(e.r.uid)+'"><div class="lead" style="background:'+esc(colorApt(e.r.aptId))+'">'+ico(e.t==='entra'?'entrada':'salida')+sello(e.r.plataforma).replace('class="pf ','class="pf esq ')+'</div><div class="main"><b>'+(e.t==='entra'?'Entra ':'Sale ')+esc(e.r.huesped||'huésped de '+e.r.plataforma)+'</b><span>'+esc(nombreApt(e.r.aptId))+' · '+(e.f===hoy?'hoy':fechaL(e.f).split(',')[0]+' '+fechaC(e.f))+'</span></div><div class="end">'+(e.t==='entra'?pillPago(e.r):'')+'</div></button>';
   }).join(''):'<div class="empty small">Nada en los próximos 7 días.</div>')+'</div></div>';
 }
 
@@ -686,7 +707,7 @@ function listaReservas(rs){
   var ch=choques().set;
   return '<div class="card list">'+rs.map(function(r){
     var bloq=r.tipo==='bloqueo';
-    return '<button type="button" class="item" data-res="'+esc(r.uid)+'"><div class="lead" style="background:'+esc(colorApt(r.aptId))+(bloq?';opacity:.6':'')+'">'+ico(bloq?'candado':'cama')+'</div>'+
+    return '<button type="button" class="item" data-res="'+esc(r.uid)+'"><div class="lead" style="background:'+esc(colorApt(r.aptId))+(bloq?';opacity:.6':'')+'">'+ico(bloq?'candado':'cama')+sello(r.plataforma).replace('class="pf ','class="pf esq ')+'</div>'+
       '<div class="main"><b>'+esc(r.huesped||(bloq?'Fechas bloqueadas':'Huésped de '+r.plataforma))+'</b><span>'+esc(nombreApt(r.aptId))+' · '+fechaC(r.inicio)+' al '+fechaC(r.fin)+' · '+noches(r)+(noches(r)===1?' noche':' noches')+' · '+esc(r.plataforma)+(r.codigo?' · '+esc(r.codigo):'')+'</span></div>'+
       '<div class="end">'+(num(r.total)?'<b>'+plata(r.total)+'</b>':'')+(ch[r.uid]?'<span class="pill danger">'+ico('alerta','sm')+'Se cruza</span>':pillPago(r))+'</div></button>';
   }).join('')+'</div>';
@@ -780,7 +801,7 @@ function vAjustes(v){
   var ha='<div class="card"><div class="sec-h"><h3>'+ico('casa')+'Apartamentos</h3>'+(puede('ajustes','c')&&!yo().apts.length?'<button class="btn primary" type="button" data-nuevo-apt>'+ico('mas','sm')+'Nuevo</button>':'')+'</div><div class="list">'+
     (apts().length?apts().map(function(x){var nc=cals.filter(function(c){return c.aptId===x.id;}).length;return '<button type="button" class="item" data-apt="'+esc(x.id)+'"><div class="lead" style="background:'+esc(x.color||'#8E2469')+'">'+ico('casa')+'</div><div class="main"><b>'+esc(x.nombre)+'</b><span>'+(x.dueno?'Dueño: '+esc(x.dueno)+' · ':'')+nc+(nc===1?' calendario':' calendarios')+(x.activo==='no'?' · oculto':'')+'</span></div><div class="end">'+ico('der','sm')+'</div></button>';}).join(''):'<div class="empty small">Agrega cada apartamento.</div>')+'</div></div>';
   var hc='<div class="card"><div class="sec-h"><h3>'+ico('enlace')+'Calendarios de Airbnb y Booking</h3>'+(!puede('ajustes','c')?'':'<button class="btn primary" type="button" data-nuevo-cal'+(apts().length?'':' disabled')+'>'+ico('mas','sm')+'Nuevo</button>')+'</div><div class="list">'+
-    (cals.length?apts().map(function(x){var cs=cals.filter(function(c){return c.aptId===x.id;});if(!cs.length)return '';return '<div class="sub-h">'+esc(x.nombre)+'</div>'+cs.map(function(c){var est=c.ultimoError?'<span class="pill danger">'+ico('alerta','sm')+'No se pudo leer</span>':c.ultimaLectura?'<span class="pill ok">'+ico('check','sm')+fechaHora(c.ultimaLectura)+'</span>':'<span class="pill">Sin leer</span>';return '<button type="button" class="item" data-cal="'+esc(c.id)+'"><div class="lead" style="background:'+esc(x.color||'#8E2469')+'"><b style="font-size:13px">'+letraP(c.plataforma)+'</b></div><div class="main"><b>'+esc(c.plataforma)+'</b><span>'+esc(c.url.replace(/^https:\/\//,'').slice(0,44))+'…</span></div><div class="end">'+est+'</div></button>';}).join('');}).join(''):'<div class="empty small">Pega el enlace de exportación de calendario de cada anuncio. Un apartamento puede tener varios.</div>')+'</div></div>';
+    (cals.length?apts().map(function(x){var cs=cals.filter(function(c){return c.aptId===x.id;});if(!cs.length)return '';return '<div class="sub-h">'+esc(x.nombre)+'</div>'+cs.map(function(c){var est=c.ultimoError?'<span class="pill danger">'+ico('alerta','sm')+'No se pudo leer</span>':c.ultimaLectura?'<span class="pill ok">'+ico('check','sm')+fechaHora(c.ultimaLectura)+'</span>':'<span class="pill">Sin leer</span>';return '<button type="button" class="item" data-cal="'+esc(c.id)+'"><div class="lead" style="background:'+esc(x.color||'#8E2469')+'">'+sello(c.plataforma)+'</div><div class="main"><b>'+esc(nombreAnuncio(c))+'</b><span>'+esc(c.plataforma)+(c.url?' · '+esc(c.url.replace(/^https:\/\//,'').slice(0,36))+'…':'')+'</span></div><div class="end">'+est+'</div></button>';}).join('');}).join(''):'<div class="empty small">Pega el enlace de exportación de calendario de cada anuncio. Un apartamento puede tener varios.</div>')+'</div></div>';
   var hn='<div class="card pad"><div class="h2">'+ico('pdf')+'Datos del comprobante</div><p class="small muted" style="margin:-4px 0 12px">Así sale el encabezado y el pie del PDF que se le comparte al huésped.</p>'+
     campo('aj_negocioNombre','Nombre del hospedaje','casa',inp('aj_negocioNombre',a.negocioNombre),false)+
     '<div class="row2">'+campo('aj_negocioTelefono','WhatsApp o teléfono','telefono',inp('aj_negocioTelefono',a.negocioTelefono,'inputmode="tel"'),false)+campo('aj_negocioCorreo','Correo','correo',inp('aj_negocioCorreo',a.negocioCorreo,'inputmode="email"'),false)+'</div>'+
@@ -944,8 +965,8 @@ function modalReserva(uid,editar){
   if(!r||editar)return formReserva(r);
   var t=num(r.total), ab=abonosDe(uid), pag=abonado(uid), ical=r.origen==='ical';
   var html=cabeza(r.huesped||(r.tipo==='bloqueo'?'Fechas bloqueadas':'Huésped de '+r.plataforma),r.tipo==='bloqueo'?'candado':'cama',colorApt(r.aptId))+'<div class="modal-b">'+
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">'+(r.codigo?'<span class="pill">'+esc(r.codigo)+'</span>':'')+'<span class="pill">'+esc(nombreApt(r.aptId))+'</span><span class="pill">'+esc(r.plataforma)+'</span>'+pillPago(r)+(choques().set[r.uid]?'<span class="pill danger">'+ico('alerta','sm')+'Se cruza con otra reserva</span>':'')+'</div>'+
-    '<dl class="kv"><dt>'+ico('entrada','sm')+'Entrada</dt><dd>'+esc(fechaL(r.inicio))+'</dd><dt>'+ico('salida','sm')+'Salida</dt><dd>'+esc(fechaL(r.fin))+'</dd><dt>'+ico('luna','sm')+'Noches</dt><dd>'+noches(r)+'</dd>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">'+(r.codigo?'<span class="pill">'+esc(r.codigo)+'</span>':'')+'<span class="pill">'+esc(nombreApt(r.aptId))+'</span><span class="pill canal">'+sello(r.plataforma)+esc(r.plataforma)+'</span>'+pillPago(r)+(choques().set[r.uid]?'<span class="pill danger">'+ico('alerta','sm')+'Se cruza con otra reserva</span>':'')+'</div>'+
+    '<dl class="kv"><dt>'+ico('etiqueta','sm')+'Anuncio</dt><dd>'+esc(anuncioDe(r))+'</dd><dt>'+ico('entrada','sm')+'Entrada</dt><dd>'+esc(fechaL(r.inicio))+'</dd><dt>'+ico('salida','sm')+'Salida</dt><dd>'+esc(fechaL(r.fin))+'</dd><dt>'+ico('luna','sm')+'Noches</dt><dd>'+noches(r)+'</dd>'+
     (r.personas?'<dt>'+ico('personas','sm')+'Personas</dt><dd>'+esc(r.personas)+'</dd>':'')+(r.documento?'<dt>'+ico('documento','sm')+'Documento</dt><dd>'+esc(r.documento)+'</dd>':'')+(r.telefono?'<dt>'+ico('telefono','sm')+'Teléfono</dt><dd>'+esc(r.telefono)+'</dd>':'')+(r.correo?'<dt>'+ico('correo','sm')+'Correo</dt><dd>'+esc(r.correo)+'</dd>':'')+(r.notas?'<dt>'+ico('nota','sm')+'Notas</dt><dd style="font-weight:400">'+esc(r.notas)+'</dd>':'')+'</dl>'+
     (r.tipo==='bloqueo'?'':'<div class="money"><div><span>Valor total</span><b>'+(t?plata(t):'—')+'</b></div><div><span>Abonado</span><b>'+plata(pag)+'</b></div><div><span>Saldo</span><b style="color:'+(t&&t-pag<=0?'var(--ok)':'var(--brand)')+'">'+plata(Math.max(0,t-pag))+'</b></div></div>'+
     (num(r.comision)?'<p class="small muted" style="margin:-2px 0 8px">Comisión de '+esc(r.plataforma)+': '+plata(r.comision)+' · neto '+plata(t-num(r.comision))+'</p>':'')+
@@ -1056,7 +1077,7 @@ function modalApt(id){
     campo('p_adm','Administración (%)','porcentaje',inp('p_adm',a.administracion,'inputmode="decimal" placeholder="0"'),false,'Lo que cobras por administrar, sobre lo neto de cada reserva. Sale en el dashboard del dueño.')+
     campo('p_col','Color en el calendario','etiqueta','<div class="swatches" id="p_sw">'+COLORES.map(function(c){return '<button type="button" data-color="'+c+'" class="'+(c===color?'on':'')+'" style="background:'+c+'" aria-label="Color '+c+'"></button>';}).join('')+'</div>',false)+
     '<label class="toggle"><input type="checkbox" id="p_act"'+(a.activo!=='no'?' checked':'')+'> Mostrar en el calendario y el dashboard</label>'+
-    (nuevo?'':'<div class="h2" style="margin:16px 0 4px;font-size:15px">'+ico('enlace')+'Calendarios</div>'+(cs.length?cs.map(function(c){return '<div class="abono"><div class="lead" style="width:30px;height:30px;border-radius:9px;background:'+esc(color)+'"><b style="font-size:12px">'+letraP(c.plataforma)+'</b></div><div class="main"><b>'+esc(c.plataforma)+'</b><span>'+esc(c.url.replace(/^https:\/\//,'').slice(0,40))+'…</span></div><button class="btn icon ghost" type="button" data-cal="'+esc(c.id)+'" aria-label="Editar calendario">'+ico('editar','sm')+'</button></div>';}).join(''):'<p class="small muted" style="margin:4px 0">Sin calendarios todavía.</p>')+(puede('ajustes','c')?'<button class="btn" type="button" data-nuevo-cal="'+esc(a.id)+'" style="margin-top:6px">'+ico('mas','sm')+'Calendario</button>':''))+'</div>'+
+    (nuevo?'':'<div class="h2" style="margin:16px 0 4px;font-size:15px">'+ico('enlace')+'Calendarios</div>'+(cs.length?cs.map(function(c){return '<div class="abono"><div class="lead" style="width:30px;height:30px;border-radius:9px;background:'+esc(color)+'">'+sello(c.plataforma)+'</div><div class="main"><b>'+esc(nombreAnuncio(c))+'</b><span>'+esc(c.plataforma)+(c.url?' · '+esc(c.url.replace(/^https:\/\//,'').slice(0,32))+'…':'')+'</span></div><button class="btn icon ghost" type="button" data-cal="'+esc(c.id)+'" aria-label="Editar calendario">'+ico('editar','sm')+'</button></div>';}).join(''):'<p class="small muted" style="margin:4px 0">Sin calendarios todavía.</p>')+(puede('ajustes','c')?'<button class="btn" type="button" data-nuevo-cal="'+esc(a.id)+'" style="margin-top:6px">'+ico('mas','sm')+'Calendario</button>':''))+'</div>'+
     '<div class="modal-f">'+(nuevo||!puede('ajustes','b')?'':'<div class="left">'+boton('borrar')+'</div>')+boton('guardar')+'</div>');
   document.getElementById('p_sw').addEventListener('click',function(e){var b=e.target.closest('[data-color]');if(!b)return;color=b.dataset.color;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);});});
   accionModal={
@@ -1073,12 +1094,13 @@ function modalCal(id,aptId){
     (c.ultimoError?'<div class="banner danger">'+ico('alerta')+'<div>'+esc(c.ultimoError)+'</div></div>':'')+
     campo('c_apt','Apartamento','casa',selHtml('c_apt',apts().map(function(a){return [a.id,a.nombre];}),c.aptId,'Elige…'),true)+
     campo('c_pla','Plataforma','etiqueta',selHtml('c_pla',['Airbnb','Booking','Otra'],c.plataforma),true)+
+    campo('c_anu','Nombre del anuncio','cama',inp('c_anu',c.anuncio||'','maxlength="80" placeholder="Ej.: Loft con vista al valle"'),false,'Como se llama el anuncio en la plataforma. Sale al abrir cada reserva que llegue por este calendario.')+
     campo('c_url','Enlace de exportación (.ics)','enlace','<textarea id="c_url" placeholder="https://…" style="min-height:84px;font-size:13px">'+esc(c.url)+'</textarea>',true,
       '<b>Airbnb:</b> Anuncios › el anuncio › Disponibilidad › Conectar calendarios › Exportar calendario.<br><b>Booking:</b> Extranet › Tarifas y disponibilidad › Sincronizar calendarios › Exportar calendario.')+'</div>'+
     (!puede('ajustes',nuevo?'c':'e')?'':'<div class="modal-f">'+(nuevo||!puede('ajustes','b')?'':'<div class="left">'+boton('borrar')+'</div>')+'<button class="btn primary" type="button" data-accion="guardar" data-cargando="Guardando y leyendo…">'+ico('guardar','sm')+'<span>Guardar</span></button></div>'));
   accionModal={
     guardar:function(btn){if(!marcarError(['c_apt','c_pla','c_url'])){toast('Completa los campos marcados.');return;}if(!/^https:\/\//i.test(val('c_url'))){document.getElementById('f_c_url').classList.add('err');toast('El enlace debe empezar con https://');return;}
-      ejecutar(btn,function(){return api('guardarCalendario',CLAVE,{id:nuevo?'':c.id,aptId:val('c_apt'),plataforma:val('c_pla'),url:val('c_url')});},'Calendario conectado');},
+      ejecutar(btn,function(){return api('guardarCalendario',CLAVE,{id:nuevo?'':c.id,aptId:val('c_apt'),plataforma:val('c_pla'),anuncio:val('c_anu'),url:val('c_url')});},'Calendario conectado');},
     borrar:function(btn){if(!confirmarBorrado(btn))return;ejecutar(btn,function(){return api('borrarCalendario',CLAVE,c.id);},'Calendario quitado');}
   };
 }
