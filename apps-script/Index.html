@@ -659,6 +659,7 @@ function vCalendario(v){
     '<button class="btn" type="button" data-mes-cal="0">'+ico('hoy','sm')+'Hoy</button><div class="grow"></div>'+
     '<div class="chips">'+aptsActivos().map(function(a){return '<button type="button" class="chip'+(UI.aptsOcultos[a.id]?' off':'')+'" data-ver-apt="'+esc(a.id)+'"><i class="dot" style="background:'+esc(vivo(a.color))+'"></i>'+esc(a.nombre)+'</button>';}).join('')+'</div>'+
     (puede('reservas','c')?'<button class="btn primary" type="button" data-nueva-res>'+ico('mas','sm')+'Nuevo</button>':'')+'</div>';
+  if(D.ultimaSincronizacion)h+='<div class="small muted" style="margin:-4px 2px 10px">Calendario actualizado el '+esc(fechaHora(D.ultimaSincronizacion))+'</div>';
   var fut=ch.pares.filter(function(p){return p[0].fin>hoy&&p[1].fin>hoy;});
   if(fut.length)h+='<div class="banner danger">'+ico('alerta')+'<div><b>Posible doble reserva.</b> '+fut.map(function(p){return esc(nombreApt(p[0].aptId))+': '+esc(p[0].plataforma)+' y '+esc(p[1].plataforma)+' desde el '+fechaC(p[0].inicio>p[1].inicio?p[0].inicio:p[1].inicio);}).join(' · ')+'</div></div>';
   if(!aptsActivos().length){v.innerHTML=h+'<div class="card empty">'+ico('casa')+'<div>Aún no hay apartamentos.</div>'+(ve('ajustes')?'<div class="small" style="margin:6px 0 14px">Agrégalos en Configuración con los enlaces de calendario de cada uno.</div><button class="btn primary" type="button" data-ir="ajustes">'+ico('ajustes','sm')+'Ir a Configuración</button>':'')+'</div>';return;}
