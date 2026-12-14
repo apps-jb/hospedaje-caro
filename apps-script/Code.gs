@@ -37,6 +37,7 @@ var TODO_ADMIN = { cal: 'ceba', res: 'ceba', dash: 'ceba', gas: 'ceba', aju: 'ce
 var AJUSTES_DEFECTO = {
   comisionBooking: '15',
   comisionAirbnb: '3',
+  ivaComision: '19',
   categoriasGasto: 'Aseo,Lavandería,Servicios públicos,Internet y TV,Administración del edificio,Mantenimiento,Insumos,Impuestos,Otros',
   mediosPago: 'Transferencia,Nequi,Daviplata,Efectivo,Tarjeta,Airbnb,Booking,Otro',
   negocioNombre: APP_NOMBRE,

@@ -303,6 +303,7 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--line)}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
 .f.err input,.f.err select,.f.err textarea{border-color:var(--danger)}
 .f .hint{font-size:11.5px;color:var(--faint)}
+.f .hint .lnk{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--brand);text-decoration:underline;cursor:pointer}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media (max-width:480px){.row3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -494,6 +495,9 @@ function fechaL(f){if(!f)return '';var p=f.split('-');return DIAS_L[diaSem(f)]+'
 function fechaHora(s){if(!s)return '';return fechaC(s.slice(0,10))+(s.length>15?' · '+s.slice(11,16):'');}
 /* Pesos colombianos: sin decimales, el punto es separador de miles */
 function num(v){if(typeof v==='number')return isFinite(v)?v:0;var s=String(v==null?'':v).trim().replace(/[.,]\d{1,2}$/,'');var neg=/^-/.test(s);var n=Number(s.replace(/\D/g,''))||0;return neg?-n:n;}
+function ivaCom(){var a=(D&&D.ajustes)||{};return a.ivaComision==null||a.ivaComision===''?19:numDec(a.ivaComision);}
+function pctCanal(p){var a=(D&&D.ajustes)||{};return p==='Booking'?numDec(a.comisionBooking):p==='Airbnb'?numDec(a.comisionAirbnb):0;}
+function comisionCon(total,pct){return pct?Math.round(total*pct/100*(1+ivaCom()/100)):0;}
 function numDec(v){var n=Number(String(v==null?'':v).replace(',','.').replace(/[^\d.-]/g,''));return isFinite(n)?n:0;}
 function plata(v){var n=Math.round(num(v));return (n<0?'-':'')+'$ '+Math.abs(n).toLocaleString('es-CO');}
 function pct(v){return (Math.round(v*10)/10).toLocaleString('es-CO')+' %';}
@@ -788,7 +792,7 @@ function vDashboard(v){
     h+='<div class="kpis">'+
       kpi('tendencia','Para el dueño',plata(o.neto),'Ingresos menos comisiones, gastos y administración',true)+
       kpi('moneda','Ingresos',plata(o.ing),o.res+(o.res===1?' reserva':' reservas'))+
-      kpi('porcentaje','Comisión plataformas',plata(o.com),o.ing?pct(o.com/o.ing*100)+' de los ingresos':'')+
+      kpi('porcentaje','Comisión + IVA',plata(o.com),o.ing?pct(o.com/o.ing*100)+' de los ingresos':'')+
       kpi('billetera','Gastos',plata(o.gas),'')+
       kpi('llave','Administración',plata(o.adm),numDec(a.administracion)?pct(numDec(a.administracion))+' de lo neto':'Sin porcentaje')+
       kpi('cama','Ocupación',pct(C.n?o.noches/C.n*100:0),o.noches+' de '+C.n+' noches')+
@@ -804,7 +808,7 @@ function vDashboard(v){
   h+='<div class="kpis">'+
     kpi('tendencia','Ganancia del mes',plata(T.neto),T.ing?pct(T.neto/T.ing*100)+' de margen':'',true)+
     kpi('moneda','Ingresos',plata(T.ing),T.res+(T.res===1?' reserva':' reservas'))+
-    kpi('porcentaje','Comisión plataformas',plata(T.com),T.ing?pct(T.com/T.ing*100)+' de los ingresos':'')+
+    kpi('porcentaje','Comisión + IVA',plata(T.com),T.ing?pct(T.com/T.ing*100)+' de los ingresos':'')+
     kpi('billetera','Gastos',plata(T.gas),T.general?plata(T.general)+' generales':'')+
     kpi('llave','Administración',plata(T.adm),'según el % de cada apartamento')+
     kpi('cama','Ocupación',pct(T.ocup),T.noches+' de '+T.dispon+' noches')+
@@ -812,7 +816,7 @@ function vDashboard(v){
     kpi('abono','Por cobrar',plata(T.porCobrar),'Cobrado en el mes '+plata(T.cobrado))+'</div>';
   var filas=Object.keys(C.por).map(function(k){var o=C.por[k],oc=C.n?o.noches/C.n*100:0;return '<tr data-dash="'+esc(k)+'" style="cursor:pointer"><td><i class="dot" style="background:'+esc(vivo(o.a.color))+';margin-right:7px"></i>'+esc(o.a.nombre)+'</td><td><span style="display:inline-flex;align-items:center;gap:8px"><span class="occ"><i style="width:'+Math.min(100,oc)+'%"></i></span>'+pct(oc)+'</span></td><td>'+plata(o.ing)+'</td><td>'+plata(o.com)+'</td><td>'+plata(o.gas)+'</td><td>'+plata(o.adm)+'</td><td><b>'+plata(o.neto)+'</b></td></tr>';}).join('');
   if(T.general)filas+='<tr><td class="muted">Gastos generales</td><td></td><td></td><td></td><td>'+plata(T.general)+'</td><td></td><td><b>'+plata(-T.general)+'</b></td></tr>';
-  var tabla='<div class="card"><div class="sec-h"><h3>'+ico('casa')+'Por apartamento</h3><span class="small muted">Toca uno para ver su dashboard</span></div><div class="scroll"><table class="t"><thead><tr><th>Apartamento</th><th>Ocupación</th><th>Ingresos</th><th>Comisión</th><th>Gastos</th><th>Admin.</th><th>Para el dueño</th></tr></thead><tbody>'+filas+'</tbody><tfoot><tr><td>Total</td><td>'+pct(T.ocup)+'</td><td>'+plata(T.ing)+'</td><td>'+plata(T.com)+'</td><td>'+plata(T.gas)+'</td><td>'+plata(T.adm)+'</td><td>'+plata(T.neto)+'</td></tr></tfoot></table></div></div>';
+  var tabla='<div class="card"><div class="sec-h"><h3>'+ico('casa')+'Por apartamento</h3><span class="small muted">Toca uno para ver su dashboard</span></div><div class="scroll"><table class="t"><thead><tr><th>Apartamento</th><th>Ocupación</th><th>Ingresos</th><th>Comisión + IVA</th><th>Gastos</th><th>Admin.</th><th>Para el dueño</th></tr></thead><tbody>'+filas+'</tbody><tfoot><tr><td>Total</td><td>'+pct(T.ocup)+'</td><td>'+plata(T.ing)+'</td><td>'+plata(T.com)+'</td><td>'+plata(T.gas)+'</td><td>'+plata(T.adm)+'</td><td>'+plata(T.neto)+'</td></tr></tfoot></table></div></div>';
   var pk=Object.keys(C.plat);
   var tp='<div class="card pad"><div class="h2">'+ico('etiqueta')+'Por plataforma</div>'+(pk.length?'<table class="t"><thead><tr><th>Plataforma</th><th>Reservas</th><th>Ingresos</th><th>Neto</th></tr></thead><tbody>'+pk.map(function(p){var o=C.plat[p];return '<tr><td>'+esc(p)+'</td><td>'+o.res+'</td><td>'+plata(o.ing)+'</td><td>'+plata(o.ing-o.com)+'</td></tr>';}).join('')+'</tbody></table>':'<div class="small muted">Sin reservas con entrada en este mes.</div>')+'</div>';
   v.innerHTML=h+tabla+'<div class="two">'+graf6(m,'')+tp+'</div><p class="small muted" style="margin-top:10px">Los ingresos de cada reserva cuentan en el mes en que entra el huésped. La ocupación cuenta las noches de cada mes.</p>';
@@ -846,6 +850,7 @@ function vAjustes(v){
     '</div>';
   var hl='<div class="card pad"><div class="h2">'+ico('porcentaje')+'Comisiones y listas</div>'+
     '<div class="row2">'+campo('aj_comisionBooking','Comisión Booking (%)','porcentaje',inp('aj_comisionBooking',a.comisionBooking,'inputmode="decimal"'),false)+campo('aj_comisionAirbnb','Comisión Airbnb (%)','porcentaje',inp('aj_comisionAirbnb',a.comisionAirbnb,'inputmode="decimal"'),false)+'</div>'+
+    campo('aj_ivaComision','IVA sobre la comisión (%)','porcentaje',inp('aj_ivaComision',a.ivaComision==null?'19':a.ivaComision,'inputmode="decimal"'),false,'La plataforma cobra su % y encima el IVA. Ej.: 15% + 19% de IVA = 17,85% del valor.')+
     campo('aj_mediosPago','Medios de pago (separados por coma)','abono','<textarea id="aj_mediosPago">'+esc(a.mediosPago)+'</textarea>',false)+
     campo('aj_categoriasGasto','Categorías de gasto (separadas por coma)','etiqueta','<textarea id="aj_categoriasGasto">'+esc(a.categoriasGasto)+'</textarea>',false)+
     (puede('ajustes','e')?'<div class="btnrow" style="justify-content:flex-end">'+botonAj()+'</div>':'')+'</div>';
@@ -1005,7 +1010,7 @@ function modalReserva(uid,editar){
     '<dl class="kv"><dt>'+ico('etiqueta','sm')+'Anuncio</dt><dd>'+esc(anuncioDe(r))+'</dd><dt>'+ico('entrada','sm')+'Entrada</dt><dd>'+esc(fechaL(r.inicio))+'</dd><dt>'+ico('salida','sm')+'Salida</dt><dd>'+esc(fechaL(r.fin))+'</dd><dt>'+ico('luna','sm')+'Noches</dt><dd>'+noches(r)+'</dd>'+
     (r.personas?'<dt>'+ico('personas','sm')+'Personas</dt><dd>'+esc(r.personas)+'</dd>':'')+(r.documento?'<dt>'+ico('documento','sm')+'Documento</dt><dd>'+esc(r.documento)+'</dd>':'')+(r.telefono?'<dt>'+ico('telefono','sm')+'Teléfono</dt><dd>'+esc(r.telefono)+'</dd>':'')+(r.correo?'<dt>'+ico('correo','sm')+'Correo</dt><dd>'+esc(r.correo)+'</dd>':'')+(r.notas?'<dt>'+ico('nota','sm')+'Notas</dt><dd style="font-weight:400">'+esc(r.notas)+'</dd>':'')+'</dl>'+
     (r.tipo==='bloqueo'?'':'<div class="money"><div><span>Valor total</span><b>'+(t?plata(t):'—')+'</b></div><div><span>Abonado</span><b>'+plata(pag)+'</b></div><div><span>Saldo</span><b style="color:'+(t&&t-pag<=0?'var(--ok)':'var(--brand)')+'">'+plata(Math.max(0,t-pag))+'</b></div></div>'+
-    (num(r.comision)?'<p class="small muted" style="margin:-2px 0 8px">Comisión de '+esc(r.plataforma)+': '+plata(r.comision)+' · neto '+plata(t-num(r.comision))+'</p>':'')+
+    (num(r.comision)?'<p class="small muted" style="margin:-2px 0 8px">Comisión de '+esc(r.plataforma)+(num(r.comision)===comisionCon(t,pctCanal(r.plataforma))?' con IVA':'')+': '+plata(r.comision)+' · neto '+plata(t-num(r.comision))+'</p>':'')+
     '<div class="h2" style="margin:12px 0 2px;font-size:15px">'+ico('abono')+'Abonos</div>'+(ab.length?ab.map(function(a){return '<div class="abono"><div class="lead" style="width:30px;height:30px;border-radius:9px;background:var(--brand-soft);color:var(--brand)">'+ico('abono','sm')+'</div><div class="main"><b>'+plata(a.monto)+' · '+esc(a.medio)+'</b><span>'+fechaC(a.fecha)+' '+a.fecha.slice(0,4)+(a.referencia?' · '+esc(a.referencia):'')+'</span></div>'+(!puede('reservas','a')?'':'<button class="btn icon ghost" type="button" data-editar-abono="'+esc(a.id)+'" aria-label="Editar abono">'+ico('editar','sm')+'</button>')+'</div>';}).join(''):'<p class="small muted" style="margin:4px 0 8px">Todavía no hay abonos.</p>'))+
     (ical?'<p class="small muted">Las fechas vienen del calendario de '+esc(r.plataforma)+' y se actualizan solas.</p>':'')+'</div>'+
     '<div class="modal-f">'+((puede('reservas','b')&&(!ical||r.estado==='cancelada'))?'<div class="left">'+boton('borrar')+'</div>':'')+(r.tipo!=='bloqueo'&&puede('reservas','a')?boton('abono'):'')+(r.tipo==='bloqueo'?'':boton('pdf'))+(puede('reservas','e')?boton('editar'):'')+'</div>';
@@ -1032,14 +1037,17 @@ function formReserva(r,diaIni){
     campo('r_hue','Huésped','persona',inp('r_hue',r.huesped,'autocomplete="off"'),false)+
     '<div class="row2">'+campo('r_doc','Documento','documento',inp('r_doc',r.documento,'autocomplete="off"'),false)+campo('r_per','Personas','personas',inp('r_per',r.personas,'inputmode="numeric"'),false)+'</div>'+
     '<div class="row2">'+campo('r_tel','Teléfono','telefono',inp('r_tel',r.telefono,'inputmode="tel" autocomplete="off"'),false)+campo('r_cor','Correo','correo',inp('r_cor',r.correo,'inputmode="email" autocomplete="off"'),false)+'</div>'+
-    '<div class="row2">'+campo('r_tot','Valor total','moneda',plataInp('r_tot',r.total),false,'Lo que paga el huésped')+campo('r_com','Comisión plataforma','porcentaje',plataInp('r_com',r.comision),false,'<span id="r_neto"></span>')+'</div>'+
+    '<div class="row2">'+campo('r_tot','Valor total','moneda',plataInp('r_tot',r.total),false,'Lo que paga el huésped')+campo('r_com','Comisión + IVA','porcentaje',plataInp('r_com',r.comision),false,'<span id="r_neto"></span>')+'</div>'+
     campo('r_not','Notas internas','nota','<textarea id="r_not">'+esc(r.notas)+'</textarea>',false,'No salen en el comprobante.')+'</div>'+
     '<div class="modal-f">'+boton('guardar')+'</div>';
   abrirModal(html);
   var comTocada=!!num(r.comision);
-  function pctPlat(){var p=ical?r.plataforma:val('r_plat'),a=D.ajustes||{};return p==='Booking'?numDec(a.comisionBooking):p==='Airbnb'?numDec(a.comisionAirbnb):0;}
-  function neto(){var t=num(val('r_tot')),c=num(val('r_com'));document.getElementById('r_neto').textContent=t?'Neto '+plata(t-c):'Se calcula con el % del canal';}
-  document.getElementById('r_tot').addEventListener('input',function(){if(!comTocada){var c=Math.round(num(val('r_tot'))*pctPlat()/100);document.getElementById('r_com').value=c?c.toLocaleString('es-CO'):'';}neto();});
+  function pctPlat(){return pctCanal(ical?r.plataforma:val('r_plat'));}
+  function sugerida(){return comisionCon(num(val('r_tot')),pctPlat());}
+  function neto(){var t=num(val('r_tot')),c=num(val('r_com')),s=sugerida(),h=document.getElementById('r_neto');
+    h.innerHTML=t?'Neto '+plata(t-c)+(c&&c===s?' · incluye IVA':'')+(s&&c!==s?' · <button type="button" class="lnk" id="r_recalc">Usar '+plata(s)+' con IVA</button>':''):'Se calcula con el % del canal más IVA';
+    var b=document.getElementById('r_recalc');if(b)b.onclick=function(){document.getElementById('r_com').value=s.toLocaleString('es-CO');comTocada=false;neto();};}
+  document.getElementById('r_tot').addEventListener('input',function(){if(!comTocada){var c=sugerida();document.getElementById('r_com').value=c?c.toLocaleString('es-CO'):'';}neto();});
   document.getElementById('r_com').addEventListener('input',function(){comTocada=true;neto();});
   if(!ical)document.getElementById('r_plat').addEventListener('change',function(){if(!comTocada)document.getElementById('r_tot').dispatchEvent(new Event('input'));});
   neto();
@@ -1451,7 +1459,7 @@ document.addEventListener('click',function(e){
     if(soloVer||OFF){toast('Sin conexión: para guardar se necesita internet.');return;}
     if(!puede('ajustes','e'))return;
     var o={};['negocioNombre','negocioTelefono','negocioCorreo','negocioCiudad','horaEntrada','horaSalida','notaComprobante','mediosPago','categoriasGasto'].forEach(function(k){if(document.getElementById('aj_'+k))o[k]=val('aj_'+k);});
-    ['comisionBooking','comisionAirbnb'].forEach(function(k){if(document.getElementById('aj_'+k))o[k]=String(numDec(val('aj_'+k)));});
+    ['comisionBooking','comisionAirbnb','ivaComision'].forEach(function(k){if(document.getElementById('aj_'+k))o[k]=String(numDec(val('aj_'+k)));});
     ocupado(el,true);api('guardarAjustes',CLAVE,o).then(function(d){recibir(d);toast('Configuración guardada');}).catch(function(x){ocupado(el,false);toast(x.message);});
     return;
   }

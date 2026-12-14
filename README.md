@@ -109,7 +109,7 @@ Un apartamento puede tener varios enlaces (por ejemplo, dos anuncios de Airbnb y
 ## Cómo se calcula el dashboard
 
 - Los ingresos de una reserva cuentan en el mes en que entra el huésped.
-- Comisión: Booking 15 % y Airbnb 3 % por defecto (se cambia en Configuración); se puede corregir en cada reserva.
+- Comisión: Booking 15 % y Airbnb 3 % por defecto, más el IVA sobre esa comisión (19 % por defecto); los tres se cambian en Configuración. La comisión de cada reserva ya incluye el IVA y se puede corregir a mano.
 - Administración: el % de cada apartamento sobre lo neto (ingresos menos comisión).
 - **Para el dueño** = ingresos − comisión − gastos del apartamento − administración.
 - Ocupación: noches ocupadas del mes sobre las noches del mes.
