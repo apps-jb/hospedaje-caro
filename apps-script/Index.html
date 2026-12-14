@@ -326,6 +326,18 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;z-index:80;box-shadow:var(--shadow);animation:fade .2s;max-width:90vw;text-align:center}
 .skeleton{height:260px;border-radius:var(--r);background:linear-gradient(90deg,var(--surface) 0%,var(--surface2) 50%,var(--surface) 100%);background-size:200% 100%;animation:brillo 1.2s infinite;border:1px solid var(--line)}
 @keyframes brillo{to{background-position:-200% 0}}
+.doc-rnt{display:flex;align-items:center;gap:12px;padding:12px;border:1.5px dashed var(--line);border-radius:var(--r-sm);background:var(--surface2)}
+.doc-rnt.tiene{border-style:solid;border-color:color-mix(in srgb,var(--ok) 35%,var(--line));background:color-mix(in srgb,var(--ok) 7%,var(--surface))}
+.doc-rnt .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--grad);color:#fff}
+.doc-rnt.tiene .ic{background:var(--ok)}
+.doc-rnt .main{flex:1;min-width:0}
+.doc-rnt .main b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-rnt .main span{display:block;font-size:12px;color:var(--muted)}
+.doc-rnt .btnrow{flex-wrap:wrap;justify-content:flex-end}
+.sub-sec{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.sub-sec::after{content:"";flex:1;height:1px;background:var(--line)}
+.lista-apt{border:1px solid var(--line2);border-radius:var(--r-sm);overflow:hidden}
+.lista-apt .item{padding:11px 14px}
 .pdf-prev{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
 
 /* Entrada con clave */
@@ -453,6 +465,7 @@ var ICONOS = {
   descargar:'<path d="M12 3.5v12M7 10.5l5 5 5-5M4 20.5h16"/>',
   entrada:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
   salida:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  subir:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
   escudo:'<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.5 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'
 };
 function ico(n, cls){ return '<svg class="ico '+(cls||'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(ICONOS[n]||'')+'</svg>'; }
@@ -824,9 +837,13 @@ function vAjustes(v){
   var hn='<div class="card pad"><div class="h2">'+ico('pdf')+'Datos del comprobante</div><p class="small muted" style="margin:-4px 0 12px">Así sale el encabezado y el pie del PDF que se le comparte al huésped.</p>'+
     campo('aj_negocioNombre','Nombre del hospedaje','casa',inp('aj_negocioNombre',a.negocioNombre),false)+
     '<div class="row2">'+campo('aj_negocioTelefono','WhatsApp o teléfono','telefono',inp('aj_negocioTelefono',a.negocioTelefono,'inputmode="tel"'),false)+campo('aj_negocioCorreo','Correo','correo',inp('aj_negocioCorreo',a.negocioCorreo,'inputmode="email"'),false)+'</div>'+
-    '<div class="row3">'+campo('aj_negocioCiudad','Ciudad','ubicacion',inp('aj_negocioCiudad',a.negocioCiudad),false)+campo('aj_horaEntrada','Hora de entrada','entrada',inp('aj_horaEntrada',a.horaEntrada),false)+campo('aj_horaSalida','Hora de salida','salida',inp('aj_horaSalida',a.horaSalida),false)+'</div>'+
+    '<div class="row2">'+campo('aj_horaEntrada','Hora de entrada','entrada',inp('aj_horaEntrada',a.horaEntrada),false)+campo('aj_horaSalida','Hora de salida','salida',inp('aj_horaSalida',a.horaSalida),false)+'</div>'+
     campo('aj_notaComprobante','Nota al pie','nota','<textarea id="aj_notaComprobante">'+esc(a.notaComprobante)+'</textarea>',false)+
-    (puede('ajustes','e')?'<div class="btnrow" style="justify-content:flex-end">'+botonAj()+'</div>':'')+'</div>';
+    (puede('ajustes','e')?'<div class="btnrow" style="justify-content:flex-end">'+botonAj()+'</div>':'')+
+    '<div class="sub-sec">Por apartamento</div><p class="small muted" style="margin:-2px 0 10px">Cada apartamento tiene su dirección y su RNT. El documento RNT sale como segunda hoja del comprobante.</p>'+
+    (apts().length?'<div class="lista-apt">'+apts().map(function(x){var arch=rntInfo(x);
+      return '<button type="button" class="item" data-comp-apt="'+esc(x.id)+'"><div class="lead" style="background:'+esc(vivo(x.color))+'">'+ico('ubicacion')+'</div><div class="main"><b>'+esc(x.nombre)+'</b><span>'+esc([x.direccion||'Falta la dirección',x.rnt?'RNT '+x.rnt:''].filter(Boolean).join(' · '))+'</span></div><div class="end">'+(arch?'<span class="pill ok">'+ico('check','sm')+'RNT adjunto</span>':'<span class="pill warn">Sin RNT</span>')+'</div></button>';}).join('')+'</div>':'<div class="empty small">Primero agrega los apartamentos.</div>')+
+    '</div>';
   var hl='<div class="card pad"><div class="h2">'+ico('porcentaje')+'Comisiones y listas</div>'+
     '<div class="row2">'+campo('aj_comisionBooking','Comisión Booking (%)','porcentaje',inp('aj_comisionBooking',a.comisionBooking,'inputmode="decimal"'),false)+campo('aj_comisionAirbnb','Comisión Airbnb (%)','porcentaje',inp('aj_comisionAirbnb',a.comisionAirbnb,'inputmode="decimal"'),false)+'</div>'+
     campo('aj_mediosPago','Medios de pago (separados por coma)','abono','<textarea id="aj_mediosPago">'+esc(a.mediosPago)+'</textarea>',false)+
@@ -1091,7 +1108,6 @@ function modalApt(id){
   var color=vivo(a.color), cs=(D.calendarios||[]).filter(function(c){return c.aptId===a.id;});
   abrirModal(cabeza(nuevo?'Nuevo apartamento':'Editar apartamento','casa',color)+'<div class="modal-b">'+
     campo('p_nom','Nombre','casa',inp('p_nom',a.nombre,'autocomplete="off" placeholder="Ej. Guaduales 407B"'),true)+
-    campo('p_dir','Dirección (sale en el comprobante)','ubicacion',inp('p_dir',a.direccion,'autocomplete="off"'),false)+
     '<div class="row2">'+campo('p_due','Dueño','persona',inp('p_due',a.dueno,'autocomplete="off"'),false)+campo('p_tdu','Teléfono del dueño','telefono',inp('p_tdu',a.telefonoDueno,'inputmode="tel" autocomplete="off"'),false)+'</div>'+
     campo('p_adm','Administración (%)','porcentaje',inp('p_adm',a.administracion,'inputmode="decimal" placeholder="0"'),false,'Lo que cobras por administrar, sobre lo neto de cada reserva. Sale en el dashboard del dueño.')+
     campo('p_col','Color en el calendario','etiqueta','<div class="swatches" id="p_sw">'+COLORES.map(function(c){return '<button type="button" data-color="'+c+'" class="'+(c===color?'on':'')+'" style="background:'+c+'" aria-label="Color '+c+'"></button>';}).join('')+'</div>',false)+
@@ -1100,9 +1116,93 @@ function modalApt(id){
     '<div class="modal-f">'+(nuevo||!puede('ajustes','b')?'':'<div class="left">'+boton('borrar')+'</div>')+boton('guardar')+'</div>');
   document.getElementById('p_sw').addEventListener('click',function(e){var b=e.target.closest('[data-color]');if(!b)return;color=b.dataset.color;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);});});
   accionModal={
-    guardar:function(btn){if(!marcarError(['p_nom'])){toast('Escribe el nombre.');return;}ejecutar(btn,function(){return api('guardarApartamento',CLAVE,{id:nuevo?'':a.id,nombre:val('p_nom'),direccion:val('p_dir'),dueno:val('p_due'),telefonoDueno:val('p_tdu'),administracion:val('p_adm')?String(numDec(val('p_adm'))):'',color:color,activo:document.getElementById('p_act').checked?'si':'no'});},'Apartamento guardado');},
+    guardar:function(btn){if(!marcarError(['p_nom'])){toast('Escribe el nombre.');return;}ejecutar(btn,function(){return api('guardarApartamento',CLAVE,{id:nuevo?'':a.id,nombre:val('p_nom'),dueno:val('p_due'),telefonoDueno:val('p_tdu'),administracion:val('p_adm')?String(numDec(val('p_adm'))):'',color:color,activo:document.getElementById('p_act').checked?'si':'no'});},'Apartamento guardado');},
     borrar:function(btn){if(!confirmarBorrado(btn))return;ejecutar(btn,function(){return api('borrarApartamento',CLAVE,a.id);},'Apartamento borrado');}
   };
+}
+
+/* --- Datos del comprobante de un apartamento (dirección, ciudad y RNT) --- */
+function rntInfo(a){var p=String(a&&a.rntArchivo||'').split('|');return p[0]?{nombre:p[0],tipo:p[1]||'',fecha:p[2]||'',v:String(a.rntArchivo)}:null;}
+function modalCompApt(id){
+  var a=aptPorId(id);if(!a)return;
+  var ed=puede('ajustes','e'), arch=rntInfo(a), nuevo=null, quitar=false, dis=ed?'':' disabled';
+  function pintarDoc(){
+    var cont=document.getElementById('ca_doc');if(!cont)return;
+    var x=nuevo?{nombre:nuevo.nombre,nota:'Listo para guardar · '+pesoTxt(nuevo.datos)}:(!quitar&&arch?{nombre:arch.nombre,nota:(arch.tipo==='application/pdf'?'PDF':'Imagen')+(arch.fecha?' · subido el '+fechaHora(arch.fecha):'')}:null);
+    cont.className='doc-rnt'+(x?' tiene':'');
+    cont.innerHTML='<div class="ic">'+ico(x?'check':'documento')+'</div><div class="main"><b>'+(x?esc(x.nombre):'Sin documento RNT')+'</b><span>'+(x?esc(x.nota):'PDF, JPG o PNG de hasta 3 MB')+'</span></div>'+
+      (ed?'<div class="btnrow">'+(x&&!nuevo?'<button class="btn icon" type="button" data-rnt-ver aria-label="Ver el RNT">'+ico('ojo','sm')+'</button>':'')+'<button class="btn soft" type="button" data-rnt-subir>'+ico('subir','sm')+'<span>'+(x?'Cambiar':'Subir')+'</span></button>'+(x?'<button class="btn icon danger" type="button" data-rnt-quitar aria-label="Quitar el RNT">'+ico('borrar','sm')+'</button>':'')+'</div>':
+       (x&&!nuevo?'<button class="btn icon" type="button" data-rnt-ver aria-label="Ver el RNT">'+ico('ojo','sm')+'</button>':''));
+  }
+  abrirModal(cabeza('Comprobante · '+a.nombre,'ubicacion',vivo(a.color))+'<div class="modal-b">'+
+    campo('ca_dir','Dirección','ubicacion','<textarea id="ca_dir" style="min-height:64px" placeholder="Ej.: Conjunto Guaduales, torre 4, apto 407B"'+dis+'>'+esc(a.direccion||'')+'</textarea>',false,'Sale completa en el comprobante de las reservas de este apartamento.')+
+    '<div class="row2">'+campo('ca_ciu','Ciudad','ubicacion',inp('ca_ciu',a.ciudad,'autocomplete="off" placeholder="'+esc((D.ajustes||{}).negocioCiudad||'Montenegro, Quindío')+'"'+dis),false)+
+    campo('ca_rnt','N.º de RNT','escudo',inp('ca_rnt',a.rnt,'autocomplete="off" inputmode="numeric" placeholder="Ej.: 123456"'+dis),false)+'</div>'+
+    campo('ca_arch','Documento RNT','documento','<div id="ca_doc"></div><input type="file" id="ca_file" accept="application/pdf,image/jpeg,image/png" hidden>',false,'Sale como segunda hoja del comprobante de pago.')+
+    '</div>'+(ed?'<div class="modal-f">'+boton('guardar')+'</div>':''));
+  pintarDoc();
+  var fi=document.getElementById('ca_file');
+  document.getElementById('ca_doc').addEventListener('click',function(e){
+    if(e.target.closest('[data-rnt-subir]')){fi.click();return;}
+    if(e.target.closest('[data-rnt-quitar]')){if(nuevo){nuevo=null;}else{quitar=true;}pintarDoc();toast('El RNT se quita al guardar.');return;}
+    var bv=e.target.closest('[data-rnt-ver]');if(bv){ocupado(bv,true);rntDe(a).then(function(r){ocupado(bv,false);if(!r){toast('No se encontró el documento.');return;}verArchivo(r);}).catch(function(x){ocupado(bv,false);toast(x.message);});}
+  });
+  fi.addEventListener('change',function(){
+    var f=fi.files&&fi.files[0];fi.value='';if(!f)return;
+    prepararRnt(f).then(function(x){nuevo=x;quitar=false;pintarDoc();}).catch(function(x){toast(x.message);});
+  });
+  accionModal={guardar:function(btn){ejecutar(btn,function(){
+    return api('guardarComprobanteApt',CLAVE,{id:a.id,direccion:val('ca_dir'),ciudad:val('ca_ciu'),rnt:val('ca_rnt')}).then(function(d){
+      if(nuevo)return api('guardarRnt',CLAVE,a.id,nuevo);
+      if(quitar)return api('borrarRnt',CLAVE,a.id);
+      return d;});
+  },'Datos del comprobante guardados');}};
+}
+function pesoTxt(b64){var kb=Math.round(String(b64||'').length*0.75/1024);return kb>=1024?(kb/1024).toFixed(1).replace('.',',')+' MB':kb+' KB';}
+/* Lee el archivo elegido. Las fotos se achican a un tamaño que se lee bien en carta y pesa poco. */
+function prepararRnt(f){
+  return new Promise(function(ok,mal){
+    var tipo=f.type==='image/jpg'?'image/jpeg':f.type;
+    if(['application/pdf','image/jpeg','image/png'].indexOf(tipo)<0&&!/\.(pdf|jpe?g|png)$/i.test(f.name)){mal(new Error('El RNT debe ser PDF, JPG o PNG.'));return;}
+    if(!tipo)tipo=/\.pdf$/i.test(f.name)?'application/pdf':/\.png$/i.test(f.name)?'image/png':'image/jpeg';
+    if(f.size>15*1024*1024){mal(new Error('El archivo es muy pesado.'));return;}
+    var rd=new FileReader();
+    rd.onerror=function(){mal(new Error('No pude leer el archivo.'));};
+    rd.onload=function(){
+      var url=String(rd.result), nombre=f.name.replace(/\.[^.]+$/,'')||'RNT';
+      if(tipo==='application/pdf'){var b=url.split('base64,')[1]||'';if(b.length>4*1024*1024){mal(new Error('El PDF es muy pesado. Usa uno de menos de 3 MB.'));return;}ok({nombre:nombre,tipo:tipo,datos:b});return;}
+      var im=new Image();
+      im.onerror=function(){mal(new Error('No pude abrir la imagen.'));};
+      im.onload=function(){
+        var lado=1800, k=Math.min(1,lado/Math.max(im.naturalWidth||1,im.naturalHeight||1)), cv=document.createElement('canvas');
+        cv.width=Math.max(1,Math.round(im.naturalWidth*k));cv.height=Math.max(1,Math.round(im.naturalHeight*k));
+        var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
+        var b=cv.toDataURL('image/jpeg',0.85).split('base64,')[1]||'';
+        if(!b||b.length>4*1024*1024){mal(new Error('La imagen es muy pesada.'));return;}
+        ok({nombre:nombre,tipo:'image/jpeg',datos:b});
+      };
+      im.src=url;
+    };
+    rd.readAsDataURL(f);
+  });
+}
+/* El RNT se trae una sola vez y queda guardado en este aparato para usarlo sin conexión */
+var RNT_MEM={};
+function rntDe(a){
+  var info=rntInfo(a);if(!info)return Promise.resolve(null);
+  var key='hospedaje.rnt.'+a.id, m=RNT_MEM[a.id];
+  if(m&&m.v===info.v)return Promise.resolve(m);
+  try{var c=JSON.parse(ls.get(key)||'null');if(c&&c.v===info.v&&c.datos){RNT_MEM[a.id]=c;return Promise.resolve(c);}}catch(e){}
+  return api('leerRnt',CLAVE,a.id).then(function(r){
+    if(!r||!r.datos)return null;
+    var o={v:info.v,nombre:r.nombre,tipo:r.tipo,datos:r.datos};RNT_MEM[a.id]=o;ls.set(key,JSON.stringify(o));return o;
+  });
+}
+function b64aBytes(b){var s=atob(b),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+function verArchivo(r){
+  var blob=new Blob([b64aBytes(r.datos)],{type:r.tipo}), url=URL.createObjectURL(blob);
+  if(r.tipo!=='application/pdf'){abrirModal(cabeza('RNT','documento')+'<div class="modal-b"><img src="'+url+'" alt="Documento RNT" style="width:100%;border-radius:12px;display:block"></div>');return;}
+  abrirModal(cabeza('RNT','documento')+'<div class="modal-b"><p class="small muted" style="margin:0 0 10px">Es un PDF. Ábrelo o descárgalo para verlo completo.</p></div><div class="modal-f"><a class="btn primary" href="'+url+'" download="'+esc((r.nombre||'RNT')+'.pdf')+'">'+ico('descargar','sm')+'<span>Descargar</span></a></div>');
 }
 
 /* --- Calendario de un anuncio --- */
@@ -1135,10 +1235,10 @@ function datosComprobante(r){
   var a=aptPorId(r.aptId)||{}, aj=Object.assign({},D.ajustes||{}), ab=abonosDe(r.uid), t=num(r.total), pag=ab.reduce(function(s,x){return s+num(x.monto);},0);
   aj.notaComprobante=notaPoliticas(aj.notaComprobante);
   var titulo=('Comprobante de pago '+String(r.huesped||'').replace(/\s+/g,' ')).trim();
-  return {r:r,apt:a,aj:aj,abonos:ab,total:t,pagado:pag,saldo:Math.max(0,t-pag),emitido:hoyStr(),
+  return {r:r,apt:a,aj:aj,abonos:ab,total:t,pagado:pag,saldo:Math.max(0,t-pag),emitido:hoyStr(),ciudad:a.ciudad||aj.negocioCiudad||'',
     negocio:aj.negocioNombre||'El Hospedaje de Caro',codigo:r.codigo||'',titulo:titulo,nombreArchivo:titulo.replace(/[\\\/:*?"<>|#%]/g,'').trim()+'.pdf'};
 }
-function crearPdf(jsPDF,c){
+function crearPdf(jsPDF,c,rnt){
   var doc=new jsPDF({unit:'mm',format:'letter'}), W=215.9, H=279.4, M=18, y=0, r=c.r;
   doc.setProperties({title:c.titulo,subject:'Comprobante de pago',author:c.negocio,creator:c.negocio});
   var BR=[122,30,94], DEEP=[63,12,48], SOFT=[246,232,241], INK=[42,27,38], MUT=[125,106,119], LINE=[236,226,233];
@@ -1153,7 +1253,7 @@ function crearPdf(jsPDF,c){
   doc.setFillColor(255,255,255);doc.roundedRect(M,13,20,20,4,4,'F');
   try{doc.addImage(LOGO_MARCA,'PNG',M+2,15.4,16,14.2);}catch(e){color('FillColor',BR);doc.triangle(M+3.5,23.5,M+10,17,M+16.5,23.5,'F');doc.rect(M+5.2,23.2,9.6,6.8,'F');}
   doc.setTextColor(255,255,255);doc.setFont('times','bolditalic');doc.setFontSize(21);txt(c.negocio,M+26,24);
-  doc.setFont('helvetica','normal');doc.setFontSize(9.5);txt('Comprobante de pago'+(c.aj.negocioCiudad?'  ·  '+c.aj.negocioCiudad:''),M+26,30.5);
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);txt('Comprobante de pago'+(c.ciudad?'  ·  '+c.ciudad:''),M+26,30.5);
   doc.setFont('helvetica','bold');doc.setFontSize(13);txt(c.codigo||'Reserva',W-M,22,{align:'right'});
   doc.setFont('helvetica','normal');doc.setFontSize(9);txt('Emitido el '+fechaLarga(c.emitido),W-M,28,{align:'right'});
   y=58;
@@ -1183,7 +1283,7 @@ function crearPdf(jsPDF,c){
   }
   var colW=(W-2*M-8)/2;
   var mA=medir(colW,[['Apartamento',c.apt.nombre||''],['Entrada',fechaCorta(r.inicio)+(c.aj.horaEntrada?' · '+c.aj.horaEntrada:'')],['Salida',fechaCorta(r.fin)+(c.aj.horaSalida?' · '+c.aj.horaSalida:'')],['Noches',String(noches(r))]]);
-  var mB=medir(colW,[['Código',c.codigo||'-'],['Canal',r.plataforma||''],['Personas',r.personas||'-'],['Dirección',c.apt.direccion||'-']]);
+  var mB=medir(colW,[['Código',c.codigo||'-'],['Canal',r.plataforma||''],['Personas',r.personas||'-'],['Dirección',[c.apt.direccion,c.apt.ciudad].filter(Boolean).join(', ')||'-']].concat(c.apt.rnt?[['RNT',c.apt.rnt]]:[]));
   var hA=altoDe(mA), hB=altoDe(mB), hC=Math.max(hA,hB);
   bloque(M,y,colW,'Estadía',mA,hC);bloque(M+colW+8,y,colW,'Reserva',mB,hC);
   y+=Math.max(hA,hB)+10;
@@ -1214,14 +1314,25 @@ function crearPdf(jsPDF,c){
   if(c.aj.notaComprobante){doc.setFont('helvetica','normal');doc.setFontSize(9);var lines=doc.splitTextToSize(c.aj.notaComprobante,W-2*M-14);var hN=8+lines.length*4.6;if(y+hN>H-30){doc.addPage();y=20;}
     color('FillColor',[250,246,249]);doc.roundedRect(M,y,W-2*M,hN,3,3,'F');color('FillColor',BR);doc.rect(M,y,1.4,hN,'F');
     doc.setFont('helvetica','normal');doc.setFontSize(9);color('TextColor',INK);doc.text(lines,M+7,y+6.5);y+=hN+6;}
-  // Pie en cada página
-  var np=doc.getNumberOfPages();
+  // Segunda hoja: el RNT del apartamento (si es foto va aquí; si es PDF se une después)
+  if(rnt&&rnt.tipo!=='application/pdf'){
+    doc.addPage();
+    var G=[[63,12,48],[122,30,94]];for(var gj=0;gj<40;gj++){var u2=gj/39;doc.setFillColor(Math.round(G[0][0]+(G[1][0]-G[0][0])*u2),Math.round(G[0][1]+(G[1][1]-G[0][1])*u2),Math.round(G[0][2]+(G[1][2]-G[0][2])*u2));doc.rect(W*gj/40,0,W/40+0.4,22,'F');}
+    doc.setTextColor(255,255,255);doc.setFont('times','bold');doc.setFontSize(14);txt('Registro Nacional de Turismo',M,13.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(9.5);txt([c.apt.nombre,c.apt.rnt?'RNT '+c.apt.rnt:''].filter(Boolean).join('  ·  '),W-M,13.5,{align:'right'});
+    var fmt=rnt.tipo==='image/png'?'PNG':'JPEG', src='data:'+rnt.tipo+';base64,'+rnt.datos;
+    try{var pr=doc.getImageProperties(src), bw=W-2*M, bh=H-32-30, k=Math.min(bw/pr.width,bh/pr.height), iw=pr.width*k, ih=pr.height*k;
+      color('DrawColor',LINE);doc.setLineWidth(0.3);doc.addImage(src,fmt,(W-iw)/2,32,iw,ih);doc.rect((W-iw)/2,32,iw,ih);}
+    catch(e){doc.setFont('helvetica','normal');doc.setFontSize(10);color('TextColor',MUT);txt('No se pudo poner la imagen del RNT.',M,40);}
+  }
+  // Pie en cada página (las hojas del RNT en PDF se cuentan aunque se unan después)
+  var np=doc.getNumberOfPages(), tot=np+(rnt&&rnt.paginas||0);
   for(var pg=1;pg<=np;pg++){doc.setPage(pg);
     color('DrawColor',LINE);doc.setLineWidth(0.3);doc.line(M,H-24,W-M,H-24);
     doc.setFont('times','bolditalic');doc.setFontSize(11);color('TextColor',BR);txt(c.negocio,M,H-17);
     doc.setFont('helvetica','normal');doc.setFontSize(8.5);color('TextColor',MUT);
-    txt([c.aj.negocioTelefono,c.aj.negocioCorreo,c.aj.negocioCiudad].filter(Boolean).join('   ·   '),M,H-11.5);
-    txt('Comprobante de pago'+(c.codigo?' '+c.codigo:'')+' · página '+pg+(np>1?' de '+np:''),W-M,H-11.5,{align:'right'});}
+    txt([c.aj.negocioTelefono,c.aj.negocioCorreo,c.ciudad].filter(Boolean).join('   ·   '),M,H-11.5);
+    txt('Comprobante de pago'+(c.codigo?' '+c.codigo:'')+' · página '+pg+(tot>1?' de '+tot:''),W-M,H-11.5,{align:'right'});}
   return doc;
 }
 function plataPdf(v){return '$ '+Math.round(num(v)).toLocaleString('es-CO');}
@@ -1234,20 +1345,54 @@ function htmlComprobante(c){
     '<div style="background:linear-gradient(110deg,#3F0C30,#7A1E5E 60%,#A62D80);color:#fff;padding:18px 20px;display:flex;align-items:center;gap:12px"><div style="width:40px;height:40px;border-radius:10px;background:#fff;display:grid;place-items:center"><img src="'+LOGO_MARCA+'" alt="" style="width:32px;height:28px;object-fit:contain"></div><div style="flex:1"><div style="font:italic 600 20px \'Playfair Display\',Georgia,serif">'+esc(c.negocio)+'</div><div style="opacity:.8;font-size:12px">Comprobante de pago</div></div><div style="text-align:right"><b>'+esc(c.codigo)+'</b><div style="opacity:.8;font-size:11.5px">Emitido el '+esc(fechaLarga(c.emitido))+'</div></div></div>'+
     '<div style="padding:16px 20px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="font:600 18px \'Playfair Display\',Georgia,serif">'+esc(r.huesped||'Huésped')+'</div>'+(c.total&&c.saldo<=0?'<span class="pill ok">Pagada</span>':'<span class="pill warn">'+(c.total?'Saldo pendiente':'Valor por confirmar')+'</span>')+'</div>'+
     '<div style="color:#7D6A77;font-size:12px;margin-top:2px">'+esc([r.documento?'Documento '+r.documento:'',r.telefono,r.correo].filter(Boolean).join(' · '))+'</div>'+
-    '<table style="width:100%;margin-top:12px;border-collapse:collapse">'+fila('Apartamento',esc(c.apt.nombre||''))+fila('Entrada',esc(fechaCorta(r.inicio)+(c.aj.horaEntrada?' · '+c.aj.horaEntrada:'')))+fila('Salida',esc(fechaCorta(r.fin)+(c.aj.horaSalida?' · '+c.aj.horaSalida:'')))+fila('Noches',noches(r))+fila('Canal',esc(r.plataforma))+(r.personas?fila('Personas',esc(r.personas)):'')+(c.apt.direccion?fila('Dirección','<span style="display:inline-block;max-width:220px;white-space:normal">'+esc(c.apt.direccion)+'</span>'):'')+'</table>'+
+    '<table style="width:100%;margin-top:12px;border-collapse:collapse">'+fila('Apartamento',esc(c.apt.nombre||''))+fila('Entrada',esc(fechaCorta(r.inicio)+(c.aj.horaEntrada?' · '+c.aj.horaEntrada:'')))+fila('Salida',esc(fechaCorta(r.fin)+(c.aj.horaSalida?' · '+c.aj.horaSalida:'')))+fila('Noches',noches(r))+fila('Canal',esc(r.plataforma))+(r.personas?fila('Personas',esc(r.personas)):'')+(c.apt.direccion?fila('Dirección','<span style="display:inline-block;max-width:220px;white-space:normal">'+esc([c.apt.direccion,c.apt.ciudad].filter(Boolean).join(', '))+'</span>'):'')+(c.apt.rnt?fila('RNT',esc(c.apt.rnt)):'')+'</table>'+
     '<div style="margin-top:12px;border-top:1px solid #EEE3EA;padding-top:10px"><table style="width:100%;border-collapse:collapse">'+fila('Valor de la estadía',c.total?plataPdf(c.total):'Por confirmar')+c.abonos.map(function(a,i){return fila('Abono '+(i+1)+' · '+esc(a.medio)+' · '+esc(fechaC(a.fecha)),'- '+plataPdf(a.monto));}).join('')+fila('Total abonado',plataPdf(c.pagado))+'</table>'+
     '<div style="margin-top:8px;background:#3F0C30;color:#fff;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;font-weight:700"><span>Saldo pendiente</span><span>'+plataPdf(c.saldo)+'</span></div></div>'+
     (c.aj.notaComprobante?'<div style="margin-top:12px;background:#FAF6F9;border-left:3px solid #7A1E5E;padding:10px 12px;border-radius:8px;font-size:12px">'+esc(c.aj.notaComprobante)+'</div>':'')+
-    '<div style="margin-top:14px;color:#7D6A77;font-size:11.5px">'+esc([c.aj.negocioTelefono,c.aj.negocioCorreo,c.aj.negocioCiudad].filter(Boolean).join(' · '))+'</div></div></div>';
+    (c.rnt?'<div style="margin-top:14px;border-top:1px solid #EEE3EA;padding-top:12px"><div style="font:600 14px \'Playfair Display\',Georgia,serif;margin-bottom:8px">Registro Nacional de Turismo'+(c.apt.rnt?' · RNT '+esc(c.apt.rnt):'')+'</div>'+(c.rnt.tipo==='application/pdf'?'<div style="color:#7D6A77;font-size:12px">El documento RNT va como segunda hoja del PDF.</div>':'<img src="data:'+c.rnt.tipo+';base64,'+c.rnt.datos+'" alt="Documento RNT" style="width:100%;border:1px solid #EEE3EA;border-radius:8px;display:block">')+'</div>':'')+
+    '<div style="margin-top:14px;color:#7D6A77;font-size:11.5px">'+esc([c.aj.negocioTelefono,c.aj.negocioCorreo,c.ciudad].filter(Boolean).join(' · '))+'</div></div></div>';
+}
+var PDFLIB_URLS=['https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js','https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js'];
+function cargarPdfLib(i){
+  i=i||0;if(window.PDFLib)return Promise.resolve(window.PDFLib);
+  if(i>=PDFLIB_URLS.length)return Promise.reject(new Error('No cargó la herramienta para unir el RNT.'));
+  return new Promise(function(ok,mal){var s=document.createElement('script');s.src=PDFLIB_URLS[i];s.onload=function(){window.PDFLib?ok(window.PDFLib):mal();};s.onerror=function(){mal();};document.head.appendChild(s);})
+    .catch(function(){return cargarPdfLib(i+1);});
+}
+function bytesA64(u){var s='',k=0x8000;for(var i=0;i<u.length;i+=k)s+=String.fromCharCode.apply(null,u.subarray(i,i+k));return btoa(s);}
+/* Arma el PDF: hoja 1 el comprobante, hoja 2 (y siguientes) el RNT del apartamento. Si el RNT no se puede traer, sale sin él y se avisa. */
+function armarPdf(r){
+  var c=datosComprobante(r), aviso='';
+  return cargarJsPDF().then(function(jsPDF){
+    var solo=function(){c.rnt=null;var d=crearPdf(jsPDF,c,null);return {c:c,blob:d.output('blob'),b64:d.output('datauristring').split('base64,')[1],aviso:aviso};};
+    return rntDe(c.apt).catch(function(e){aviso=/Sin conexión/.test(e.message)?'Sin conexión: el comprobante sale sin el RNT.':'No pude traer el RNT: el comprobante sale sin la segunda hoja.';return null;}).then(function(x){
+      if(!x){if(rntInfo(c.apt)&&!aviso)aviso='No encontré el RNT de este apartamento: el comprobante sale sin la segunda hoja.';return solo();}
+      var rnt={tipo:x.tipo,datos:x.datos,paginas:0};c.rnt=rnt;
+      if(rnt.tipo!=='application/pdf'){var d=crearPdf(jsPDF,c,rnt);return {c:c,blob:d.output('blob'),b64:d.output('datauristring').split('base64,')[1],aviso:aviso};}
+      return cargarPdfLib().then(function(L){
+        return L.PDFDocument.load(b64aBytes(rnt.datos),{ignoreEncryption:true}).then(function(src){
+          rnt.paginas=src.getPageCount();
+          var d=crearPdf(jsPDF,c,rnt);
+          return L.PDFDocument.load(new Uint8Array(d.output('arraybuffer'))).then(function(out){
+            return out.copyPages(src,src.getPageIndices()).then(function(pp){
+              pp.forEach(function(p){out.addPage(p);});out.setTitle(c.titulo);out.setAuthor(c.negocio);out.setSubject('Comprobante de pago');return out.save();
+            });
+          });
+        });
+      }).then(function(bytes){return {c:c,blob:new Blob([bytes],{type:'application/pdf'}),b64:bytesA64(bytes),aviso:aviso};})
+      .catch(function(){aviso='No pude unir el RNT al PDF: el comprobante sale sin la segunda hoja.';return solo();});
+    });
+  });
 }
 function comprobante(r,btn){
   if(!num(r.total)&&!confirm_sinvalor(btn))return;
   ocupado(btn,true);
-  cargarJsPDF().then(function(jsPDF){
-    var c=datosComprobante(r), doc=crearPdf(jsPDF,c), blob=doc.output('blob'), html=htmlComprobante(c);
+  armarPdf(r).then(function(p){
+    var c=p.c, blob=p.blob, html=htmlComprobante(c);
     ocupado(btn,false);
+    if(p.aviso)toast(p.aviso);
     if(SHELL){
-      arriba({hospedaje:'pdf',nombre:c.nombreArchivo,b64:doc.output('datauristring').split('base64,')[1],html:'<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>.pill{display:inline-block;padding:3px 10px;border-radius:99px;font:600 11.5px Inter,Arial,sans-serif}.pill.ok{background:#E5F3EC;color:#2E7D5B}.pill.warn{background:#FBF0DC;color:#A36A12}svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}</style>'+html});
+      arriba({hospedaje:'pdf',nombre:c.nombreArchivo,b64:p.b64,html:'<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>.pill{display:inline-block;padding:3px 10px;border-radius:99px;font:600 11.5px Inter,Arial,sans-serif}.pill.ok{background:#E5F3EC;color:#2E7D5B}.pill.warn{background:#FBF0DC;color:#A36A12}svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}</style>'+html});
       return;
     }
     var url=URL.createObjectURL(blob), file=null;
@@ -1281,6 +1426,7 @@ document.addEventListener('click',function(e){
   if((el=t.closest('[data-gasto]'))){modalGasto(el.dataset.gasto);return;}
   if((el=t.closest('[data-nuevo-cal]'))){if(puede('ajustes','c'))modalCal('',el.dataset.nuevoCal||'');return;}
   if((el=t.closest('[data-cal]'))){modalCal(el.dataset.cal);return;}
+  if((el=t.closest('[data-comp-apt]'))){modalCompApt(el.dataset.compApt);return;}
   if((el=t.closest('[data-apt]'))){modalApt(el.dataset.apt);return;}
   if(t.closest('[data-nueva-res]')){if(!puede('reservas','c'))return;if(!aptsActivos().length){toast('Primero agrega un apartamento en Configuración.');return;}formReserva(null);return;}
   if((el=t.closest('[data-dia]'))){if(!puede('reservas','c')||!aptsActivos().length)return;formReserva(null,el.dataset.dia);return;}

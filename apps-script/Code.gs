@@ -10,7 +10,7 @@
 var APP_NOMBRE = 'El Hospedaje de Caro';
 var HOJA_NOMBRE = 'El Hospedaje de Caro · datos';
 var TABLAS = {
-  Apartamentos: ['id', 'nombre', 'dueno', 'telefonoDueno', 'direccion', 'color', 'administracion', 'activo'],
+  Apartamentos: ['id', 'nombre', 'dueno', 'telefonoDueno', 'direccion', 'color', 'administracion', 'activo', 'ciudad', 'rnt', 'rntArchivo'],
   Calendarios: ['id', 'aptId', 'plataforma', 'url', 'ultimaLectura', 'ultimoError', 'anuncio'],
   Reservas: ['uid', 'codigo', 'aptId', 'plataforma', 'inicio', 'fin', 'resumen', 'tipo', 'estado',
              'huesped', 'documento', 'telefono', 'correo', 'personas', 'total', 'comision', 'notas',
@@ -19,8 +19,12 @@ var TABLAS = {
   Gastos: ['id', 'fecha', 'aptId', 'categoria', 'descripcion', 'monto'],
   Ajustes: ['clave', 'valor'],
   Usuarios: ['correo', 'nombre', 'categoria', 'claveHash', 'apts', 'activo', 'creado'],
-  Categorias: ['id', 'nombre', 've', 'permisos']
+  Categorias: ['id', 'nombre', 've', 'permisos'],
+  // Documentos guardados en partes (una celda aguanta 50.000 letras). Hoy: el RNT de cada apartamento.
+  Archivos: ['id', 'parte', 'tipo', 'nombre', 'fecha', 'datos']
 };
+var PARTE_ARCHIVO = 45000;
+var MAX_ARCHIVO = 4 * 1024 * 1024;   // en letras base64 (unos 3 MB de archivo)
 
 /* Pestañas y lo que se puede hacer en cada una: c=crear, e=editar, b=borrar, a=registrar abonos (solo Reservas). */
 var PESTANAS = ['cal', 'res', 'dash', 'gas', 'aju'];
@@ -334,6 +338,86 @@ function guardarApartamento(k, apt) {
   });
 }
 
+/* ---------- Datos del comprobante por apartamento y documento RNT ---------- */
+
+/** Guarda dirección, ciudad y número de RNT de un apartamento (sale en su comprobante). */
+function guardarComprobanteApt(k, d) {
+  var yo = quien_(k); exigir_(yo, 'aju', 'e');
+  d = d || {}; exigirApt_(yo, d.id);
+  return conBloqueo_(function () {
+    var ss = hoja_();
+    if (!leer_(ss, 'Apartamentos').some(function (a) { return a.id === d.id; })) throw new Error('No encontré ese apartamento.');
+    guardarFila_(ss, 'Apartamentos', 'id', {
+      id: d.id,
+      direccion: String(d.direccion || '').trim().slice(0, 200),
+      ciudad: String(d.ciudad || '').trim().slice(0, 80),
+      rnt: String(d.rnt || '').trim().slice(0, 40)
+    });
+    return obtenerDatos(k);
+  });
+}
+
+/** Sube (o cambia) el documento RNT: archivo = { nombre, tipo: 'application/pdf'|'image/jpeg'|'image/png', datos: base64 }. */
+function guardarRnt(k, aptId, archivo) {
+  var yo = quien_(k); exigir_(yo, 'aju', 'e'); exigirApt_(yo, aptId);
+  archivo = archivo || {};
+  var tipo = String(archivo.tipo || ''), datos = String(archivo.datos || '').replace(/\s+/g, '');
+  if (['application/pdf', 'image/jpeg', 'image/png'].indexOf(tipo) < 0) throw new Error('El RNT debe ser PDF, JPG o PNG.');
+  if (!datos || !/^[A-Za-z0-9+\/=]+$/.test(datos)) throw new Error('No pude leer el archivo.');
+  if (datos.length > MAX_ARCHIVO) throw new Error('El archivo es muy pesado. Usa uno de menos de 3 MB.');
+  var nombre = String(archivo.nombre || 'RNT').replace(/[\\\/:*?"<>|]/g, '').slice(0, 80) || 'RNT';
+  return conBloqueo_(function () {
+    var ss = hoja_(), id = 'rnt_' + aptId, fecha = Utilities.formatDate(new Date(), 'America/Bogota', "yyyy-MM-dd'T'HH:mm:ss");
+    if (!leer_(ss, 'Apartamentos').some(function (a) { return a.id === aptId; })) throw new Error('No encontré ese apartamento.');
+    quitarArchivo_(ss, id);
+    var partes = [];
+    partirArchivo_(datos).forEach(function (p, i) { partes.push([id, String(i), tipo, nombre, fecha, p]); });
+    var sh = ss.getSheetByName('Archivos'), fila = sh.getLastRow() + 1;
+    sh.getRange(fila, 1, partes.length, 6).setNumberFormat('@').setValues(partes);
+    guardarFila_(ss, 'Apartamentos', 'id', { id: aptId, rntArchivo: [nombre, tipo, fecha].join('|') });
+    return obtenerDatos(k);
+  });
+}
+
+function borrarRnt(k, aptId) {
+  var yo = quien_(k); exigir_(yo, 'aju', 'e'); exigirApt_(yo, aptId);
+  return conBloqueo_(function () {
+    var ss = hoja_();
+    quitarArchivo_(ss, 'rnt_' + aptId);
+    guardarFila_(ss, 'Apartamentos', 'id', { id: aptId, rntArchivo: '' });
+    return obtenerDatos(k);
+  });
+}
+
+/** Devuelve el RNT de un apartamento para unirlo al comprobante: { nombre, tipo, fecha, datos } o null. */
+function leerRnt(k, aptId) {
+  var yo = quien_(k); exigirApt_(yo, aptId);
+  var sh = hoja_().getSheetByName('Archivos'), n = sh.getLastRow() - 1;
+  if (n <= 0) return null;
+  var filas = sh.getRange(2, 1, n, 6).getValues().filter(function (r) { return String(r[0]) === 'rnt_' + aptId; });
+  if (!filas.length) return null;
+  filas.sort(function (a, b) { return Number(a[1]) - Number(b[1]); });
+  return { nombre: String(filas[0][3]), tipo: String(filas[0][2]), fecha: String(filas[0][4]), datos: filas.map(function (r) { return String(r[5]); }).join('') };
+}
+
+/** Parte el base64 en trozos para las celdas. Ningún trozo empieza con "=" (la hoja lo tomaría como fórmula). */
+function partirArchivo_(datos) {
+  var partes = [];
+  for (var i = 0, j; i < datos.length; i = j) {
+    j = Math.min(datos.length, i + PARTE_ARCHIVO);
+    while (j < datos.length && datos.charAt(j) === '=') j++;
+    partes.push(datos.slice(i, j));
+  }
+  return partes;
+}
+
+function quitarArchivo_(ss, id) {
+  var sh = ss.getSheetByName('Archivos'), n = sh.getLastRow() - 1;
+  if (n <= 0) return;
+  var ids = sh.getRange(2, 1, n, 1).getValues();
+  for (var i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id) sh.deleteRow(i + 2);
+}
+
 function borrarApartamento(k, id) {
   var yo = quien_(k); exigir_(yo, 'aju', 'b'); exigirApt_(yo, id);
   return conBloqueo_(function () {
@@ -343,6 +427,7 @@ function borrarApartamento(k, id) {
     escribir_(ss, 'Apartamentos', leer_(ss, 'Apartamentos').filter(function (f) { return f.id !== id; }));
     escribir_(ss, 'Calendarios', leer_(ss, 'Calendarios').filter(function (f) { return f.aptId !== id; }));
     escribir_(ss, 'Reservas', leer_(ss, 'Reservas').filter(function (r) { return r.aptId !== id; }));
+    quitarArchivo_(ss, 'rnt_' + id);
     return obtenerDatos(k);
   });
 }
@@ -715,5 +800,5 @@ function asignarCodigos(reservas) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { exigir_: exigir_, aptsDe: aptsDe, notaPoliticas: notaPoliticas, leerPermisos: leerPermisos, paraUsuario: paraUsuario, PESTANAS: PESTANAS, parseIcs: parseIcs, clasificar: clasificar, combinarReservas: combinarReservas, sumarDias: sumarDias, asignarCodigos: asignarCodigos };
+  module.exports = { partirArchivo_: partirArchivo_, exigir_: exigir_, aptsDe: aptsDe, notaPoliticas: notaPoliticas, leerPermisos: leerPermisos, paraUsuario: paraUsuario, PESTANAS: PESTANAS, parseIcs: parseIcs, clasificar: clasificar, combinarReservas: combinarReservas, sumarDias: sumarDias, asignarCodigos: asignarCodigos };
 }

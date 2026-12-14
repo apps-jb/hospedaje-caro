@@ -90,7 +90,9 @@ En GitHub, como en el paso 4, crea el secreto `DEPLOYMENT_ID` con el ID del paso
 4. Mándame la URL /exec del paso 7 y yo la pongo en esa página. Luego la abres en el celular y la agregas a la pantalla de inicio (en iPhone: Compartir › **Agregar a inicio**; en Android: menú ⋮ › **Instalar app**).
 
 ### Paso 10. Empezar a usarla
-En **Configuración** (menú lateral), completa cada apartamento (dueño, dirección, color, % de administración) y conecta sus calendarios con **+ Nuevo**:
+En **Configuración** (menú lateral), completa cada apartamento (dueño, color, % de administración) y conecta sus calendarios con **+ Nuevo**. En **Datos del comprobante › Por apartamento** pon la dirección, la ciudad, el número de RNT y sube el documento RNT (PDF, JPG o PNG de hasta 3 MB): el comprobante de cada reserva sale con esos datos y con el RNT como segunda hoja. El documento queda guardado en la hoja de datos (pestaña Archivos) y en el celular para usarlo sin conexión.
+
+Enlaces de calendario:
 - **Airbnb:** Anuncios › el anuncio › Disponibilidad › Conectar calendarios › Exportar calendario › copiar el enlace.
 - **Booking:** Extranet › Tarifas y disponibilidad › Sincronizar calendarios › Exportar calendario › copiar el enlace.
 

@@ -68,4 +68,11 @@ const yoCal = { admin: false, perm: { cal: 'ceb', res: '' } };
 m.exigir_(yoCal, 'res', 'c'); m.exigir_(yoCal, 'res', 'e'); m.exigir_(yoCal, 'res', 'b');
 assert.throws(() => m.exigir_(yoCal, 'res', 'a'));
 assert.throws(() => m.exigir_({ admin: false, perm: { cal: '' } }, 'res', 'c'));
+// El RNT se guarda en trozos que caben en una celda y se vuelve a unir igual
+const b64 = 'QUJD'.repeat(30000) + 'QQ==';
+const trozos = m.partirArchivo_(b64);
+assert.strictEqual(trozos.join(''), b64);
+assert.ok(trozos.every((p) => p.length <= 45002 && p.charAt(0) !== '='));
+const borde = 'A'.repeat(45000) + '==';
+assert.strictEqual(JSON.stringify(m.partirArchivo_(borde).map((p) => p.length)), '[45002]');
 console.log('Todas las pruebas pasaron.');
