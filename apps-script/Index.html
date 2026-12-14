@@ -218,6 +218,9 @@ nav.tabs button:active{transform:scale(.95)}
 .res .pf{margin-left:-2px}
 .leyenda{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:-4px 2px 10px;font-size:12px;color:var(--muted)}
 .leyenda span{display:inline-flex;align-items:center;gap:6px}
+.leyenda .grow{flex:1}
+.pill.lect{gap:6px;padding-left:3px;height:24px;font-weight:600}.pill.lect .pf{box-shadow:none}
+@media (max-width:720px){.leyenda .grow{flex-basis:100%;height:0}}
 .pill.canal{gap:6px;padding-left:3px;background:var(--surface2);color:var(--ink)}
 .pill.canal .pf{box-shadow:none}
 .res.fuera{opacity:.45}
@@ -505,6 +508,22 @@ function noches(r){return Math.max(0,difDias(r.inicio,r.fin));}
 function cuenta(r){return r.estado==='activa'&&r.tipo==='reserva';}
 function letraP(p){p=String(p||'');return p==='Airbnb'?'A':p==='Booking'?'B':p==='Directa'?'D':'O';}
 function clavePf(p){p=String(p||'');return p==='Airbnb'?'airbnb':p==='Booking'?'booking':p==='Directa'?'directa':'otra';}
+/* Última lectura de los calendarios de cada plataforma, para verla en Calendario */
+function cuandoLeido(s){if(!s)return '';var d=s.slice(0,10),h=s.slice(11,16),hoy=hoyStr();return (d===hoy?'hoy':d===sumarDias(hoy,-1)?'ayer':fechaC(d))+' '+h;}
+function lecturas(){
+  var act={};aptsActivos().forEach(function(a){act[a.id]=1;});
+  var por={};(D.calendarios||[]).forEach(function(c){if(!act[c.aptId])return;var p=c.plataforma||'Otra';(por[p]=por[p]||[]).push(c);});
+  var ps=Object.keys(por).sort();if(!ps.length)return '';
+  var ahora=Date.now();
+  return '<span class="grow"></span>'+ps.map(function(p){var cs=por[p],err=cs.filter(function(c){return c.ultimoError;}).length,
+      sin=cs.filter(function(c){return !c.ultimaLectura;}).length,
+      vieja=cs.map(function(c){return c.ultimaLectura||'';}).filter(Boolean).sort()[0]||'',
+      tarde=vieja&&(ahora-new Date(vieja.slice(0,19)+'-05:00').getTime())>3*3600*1000,
+      cl=err?'danger':(sin||tarde)?'warn':'ok',
+      txt=err?'no se pudo leer':sin&&!vieja?'sin leer':'leído '+cuandoLeido(vieja),
+      tit=p+': '+cs.length+(cs.length===1?' calendario':' calendarios')+(err?' · '+err+' con error':'')+(vieja?' · última lectura '+fechaHora(vieja):'');
+    return '<span class="pill lect '+cl+'" title="'+esc(tit)+'">'+sello(p)+esc(p)+' · '+esc(txt)+'</span>';}).join('');
+}
 function sello(p){return '<i class="pf pf-'+clavePf(p)+'" aria-hidden="true">'+letraP(p).toLowerCase()+'</i>';}
 function calDe(r){return r&&r.calId?(D.calendarios||[]).filter(function(c){return c.id===r.calId;})[0]:null;}
 function nombreAnuncio(c){
@@ -668,7 +687,7 @@ function vCalendario(v){
   var activas=(D.reservas||[]).filter(function(r){return r.estado==='activa'&&r.tipo!=='espejo'&&r.aptId in orden;});
   var hay={};activas.forEach(function(r){hay[clavePf(r.plataforma)]=r.plataforma;});
   var ley=['Airbnb','Booking','Directa'].concat(hay.otra?['Otra']:[]);
-  h+='<div class="leyenda" aria-label="Canales">'+ley.map(function(p){return '<span>'+sello(p)+(p==='Otra'?'Otro canal':p)+'</span>';}).join('')+'</div>';
+  h+='<div class="leyenda" aria-label="Canales">'+ley.map(function(p){return '<span>'+sello(p)+(p==='Otra'?'Otro canal':p)+'</span>';}).join('')+lecturas()+'</div>';
   var cal='<div class="card cal"><div class="cal-head">'+SEMANA.map(function(d){return '<div>'+d+'</div>';}).join('')+'</div>';
   for(var w=0;w<semanas;w++){
     var d0=sumarDias(inicioGrid,w*7), d6=sumarDias(d0,6), bg='', nums='';
