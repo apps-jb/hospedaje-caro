@@ -14,7 +14,7 @@ var TABLAS = {
   Calendarios: ['id', 'aptId', 'plataforma', 'url', 'ultimaLectura', 'ultimoError', 'anuncio'],
   Reservas: ['uid', 'codigo', 'aptId', 'plataforma', 'inicio', 'fin', 'resumen', 'tipo', 'estado',
              'huesped', 'documento', 'telefono', 'correo', 'personas', 'total', 'comision', 'notas',
-             'origen', 'calId', 'actualizado'],
+             'origen', 'calId', 'actualizado', 'comisionPagada'],
   Abonos: ['id', 'uid', 'fecha', 'monto', 'medio', 'referencia', 'creado'],
   Gastos: ['id', 'fecha', 'aptId', 'categoria', 'descripcion', 'monto'],
   Ajustes: ['clave', 'valor'],
@@ -476,7 +476,7 @@ function guardarReserva(k, res) {
     var ss = hoja_();
     var filas = leer_(ss, 'Reservas');
     var marca = ahora_();
-    var DATOS = ['huesped', 'documento', 'telefono', 'correo', 'personas', 'total', 'comision', 'notas', 'tipo'];
+    var DATOS = ['huesped', 'documento', 'telefono', 'correo', 'personas', 'total', 'comision', 'notas', 'tipo', 'comisionPagada'];
     if (!res.uid) {
       var nueva = limpiar_(res, TABLAS.Reservas);
       nueva.uid = nuevoId_('dir');
