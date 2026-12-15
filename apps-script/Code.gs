@@ -14,7 +14,7 @@ var TABLAS = {
   Calendarios: ['id', 'aptId', 'plataforma', 'url', 'ultimaLectura', 'ultimoError', 'anuncio'],
   Reservas: ['uid', 'codigo', 'aptId', 'plataforma', 'inicio', 'fin', 'resumen', 'tipo', 'estado',
              'huesped', 'documento', 'telefono', 'correo', 'personas', 'total', 'comision', 'notas',
-             'origen', 'calId', 'actualizado'],
+             'origen', 'calId', 'actualizado', 'comisionPagada'],
   Abonos: ['id', 'uid', 'fecha', 'monto', 'medio', 'referencia', 'creado'],
   Gastos: ['id', 'fecha', 'aptId', 'categoria', 'descripcion', 'monto'],
   Ajustes: ['clave', 'valor'],
@@ -476,7 +476,7 @@ function guardarReserva(k, res) {
     var ss = hoja_();
     var filas = leer_(ss, 'Reservas');
     var marca = ahora_();
-    var DATOS = ['huesped', 'documento', 'telefono', 'correo', 'personas', 'total', 'comision', 'notas', 'tipo'];
+    var DATOS = ['huesped', 'documento', 'telefono', 'correo', 'personas', 'total', 'comision', 'notas', 'tipo', 'comisionPagada'];
     if (!res.uid) {
       var nueva = limpiar_(res, TABLAS.Reservas);
       nueva.uid = nuevoId_('dir');
@@ -498,6 +498,24 @@ function guardarReserva(k, res) {
       });
     }
     escribir_(ss, 'Reservas', asignarCodigos(filas));
+    return obtenerDatos(k);
+  });
+}
+
+// Pago mensual de la comisión de Booking: marca (o desmarca) todas las reservas de Booking que entran en ese mes
+function pagarComisionBooking(k, mes, aptId, fecha) {
+  var yo = quien_(k); exigir_(yo, 'res', 'e');
+  return conBloqueo_(function () {
+    var ss = hoja_(), marca = ahora_();
+    var filas = leer_(ss, 'Reservas').map(function (f) {
+      if (f.plataforma !== 'Booking' || f.tipo !== 'reserva' || f.estado !== 'activa' || !(Number(f.comision) > 0)) return f;
+      if (String(f.inicio).slice(0, 7) !== mes || (aptId && f.aptId !== aptId) || !aptOk_(yo, f.aptId)) return f;
+      var n = Object.assign({}, f);
+      n.comisionPagada = fecha ? String(fecha) : '';
+      n.actualizado = marca;
+      return n;
+    });
+    escribir_(ss, 'Reservas', filas);
     return obtenerDatos(k);
   });
 }
