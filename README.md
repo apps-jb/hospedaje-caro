@@ -110,7 +110,7 @@ Un apartamento puede tener varios enlaces (por ejemplo, dos anuncios de Airbnb y
 
 - Los ingresos de una reserva cuentan en el mes en que entra el huésped.
 - Comisión: Booking 15 % y Airbnb 3 % por defecto, más el IVA sobre esa comisión (19 % por defecto); los tres se cambian en Configuración. La comisión de cada reserva ya incluye el IVA y se puede corregir a mano.
-- Airbnb descuenta su comisión y nos gira el neto: el saldo de una reserva de Airbnb es lo que falta por recibir de Airbnb (total − comisión − lo recibido). En Booking se cobra todo al huésped y la comisión se le paga a Booking: cada reserva de Booking muestra «Por pagar a Booking» hasta que se marque como pagada, y el dashboard suma lo pendiente.
+- Airbnb descuenta su comisión y nos gira el neto: el saldo de una reserva de Airbnb es lo que falta por recibir de Airbnb (total − comisión − lo recibido). En Booking se cobra todo al huésped y la comisión se le paga a Booking: cada reserva de Booking muestra «Por pagar a Booking» hasta que se marque como pagada, y el dashboard suma lo pendiente. La comisión de Booking se paga una vez al mes: en el Dashboard, «Marcar el mes como pagado» marca de una vez todas las reservas de Booking de ese mes (y de ese apartamento, si estás viendo uno).
 - Administración: el % de cada apartamento sobre lo neto (ingresos menos comisión).
 - **Para el dueño** = ingresos − comisión − gastos del apartamento − administración.
 - Ocupación: noches ocupadas del mes sobre las noches del mes.

@@ -502,6 +502,24 @@ function guardarReserva(k, res) {
   });
 }
 
+// Pago mensual de la comisión de Booking: marca (o desmarca) todas las reservas de Booking que entran en ese mes
+function pagarComisionBooking(k, mes, aptId, fecha) {
+  var yo = quien_(k); exigir_(yo, 'res', 'e');
+  return conBloqueo_(function () {
+    var ss = hoja_(), marca = ahora_();
+    var filas = leer_(ss, 'Reservas').map(function (f) {
+      if (f.plataforma !== 'Booking' || f.tipo !== 'reserva' || f.estado !== 'activa' || !(Number(f.comision) > 0)) return f;
+      if (String(f.inicio).slice(0, 7) !== mes || (aptId && f.aptId !== aptId) || !aptOk_(yo, f.aptId)) return f;
+      var n = Object.assign({}, f);
+      n.comisionPagada = fecha ? String(fecha) : '';
+      n.actualizado = marca;
+      return n;
+    });
+    escribir_(ss, 'Reservas', filas);
+    return obtenerDatos(k);
+  });
+}
+
 function borrarReserva(k, uid) {
   var yo = quien_(k); exigir_(yo, 'res', 'b');
   return conBloqueo_(function () {

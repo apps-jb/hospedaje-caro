@@ -791,6 +791,9 @@ function vDashboard(v){
   var C=calcular(m,aid), T=C.T;
   var falta=(D.reservas||[]).filter(function(r){return cuenta(r)&&mesDe(r.inicio)===m&&!num(r.total)&&(!aid||r.aptId===aid);}).length;
   if(falta)h+='<div class="banner warn">'+ico('moneda')+'<div>'+falta+(falta>1?' reservas de este mes no tienen valor':' reserva de este mes no tiene valor')+', así que los ingresos salen incompletos.'+(ve('reservas')?' <a href="#" data-ver-sinvalor>Ver cuáles</a>':'')+'</div></div>';
+  var bk=(D.reservas||[]).filter(function(r){return cuenta(r)&&r.plataforma==='Booking'&&num(r.comision)&&mesDe(r.inicio)===m&&(!aid||r.aptId===aid);});
+  if(bk.length){var pend=bk.filter(function(r){return !r.comisionPagada;}), suma=function(l){return l.reduce(function(t,r){return t+num(r.comision);},0);};
+    h+='<div class="banner '+(pend.length?'warn':'')+'">'+ico(pend.length?'moneda':'check')+'<div>'+(pend.length?'<b>Comisión de Booking de '+nombreMes(m)+': '+plata(suma(pend))+' por pagar</b> ('+pend.length+(pend.length===1?' reserva':' reservas')+').':'La comisión de Booking de '+nombreMes(m)+' ('+plata(suma(bk))+') está pagada.')+(puede('reservas','e')?' <a href="#" data-pagar-bk="'+(pend.length?'1':'0')+'" data-bk-apt="'+esc(aid)+'">'+(pend.length?'Marcar el mes como pagado':'Desmarcar')+'</a>':'')+'</div></div>';}
   if(aid){
     var a=aptPorId(aid), o=C.por[aid];
     h+='<div class="card owner"><div class="lead" style="background:'+esc(vivo(a.color))+'">'+ico('casa')+'</div><div style="flex:1;min-width:0"><h3>'+esc(a.nombre)+'</h3><p>'+(a.dueno?'Dueño: '+esc(a.dueno):'Sin dueño anotado')+(a.telefonoDueno?' · '+esc(a.telefonoDueno):'')+(numDec(a.administracion)?' · Administración '+pct(numDec(a.administracion)):'')+'</p></div>'+(puede('ajustes','e')?'<button class="btn" type="button" data-apt="'+esc(aid)+'">'+ico('editar','sm')+'Editar</button>':'')+'</div>';
@@ -1435,6 +1438,7 @@ document.addEventListener('click',function(e){
   if((el=t.closest('[data-tab]'))){cerrarMenu();if(UI.tab===el.dataset.tab){try{window.scrollTo({top:0,behavior:'smooth'});}catch(x){}return;}UI.tab=el.dataset.tab;guardarUI();var vi=document.getElementById('vista');vi.classList.remove('anim');pintar();void vi.offsetWidth;vi.classList.add('anim');try{window.scrollTo(0,0);}catch(x){}return;}
   if(t.closest('[data-cerrar]')||t.matches('[data-cerrar-fondo]')){cerrarModal();return;}
   if((el=t.closest('[data-accion]'))&&accionModal&&accionModal[el.dataset.accion]){accionModal[el.dataset.accion](el);return;}
+  if((el=t.closest('[data-pagar-bk]'))){e.preventDefault();var pg=el.dataset.pagarBk==='1';api('pagarComisionBooking',CLAVE,UI.mesDash,el.dataset.bkApt||'',pg?hoyStr():'').then(function(d){recibir(d);toast(pg?'Comisión del mes marcada como pagada':'Comisión desmarcada');}).catch(function(x){toast(x.message||'No se pudo guardar.');});return;}
   if((el=t.closest('[data-com-pagada]'))){e.preventDefault();var rc=resPorUid(el.dataset.comPagada);if(rc)api('guardarReserva',CLAVE,{uid:rc.uid,aptId:rc.aptId,inicio:rc.inicio,fin:rc.fin,comisionPagada:rc.comisionPagada?'':hoyStr()}).then(function(d){recibir(d);modalReserva(rc.uid);toast(rc.comisionPagada?'Comisión desmarcada':'Comisión marcada como pagada');}).catch(function(x){toast(x.message||'No se pudo guardar.');});return;}
   if((el=t.closest('[data-editar-abono]'))){var ab=(D.abonos||[]).filter(function(x){return x.id===el.dataset.editarAbono;})[0];if(ab)formAbono(resPorUid(ab.uid),ab.id);return;}
   if((el=t.closest('[data-res]'))){modalReserva(el.dataset.res);return;}
