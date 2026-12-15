@@ -218,6 +218,9 @@ nav.tabs button:active{transform:scale(.95)}
 .res .pf{margin-left:-2px}
 .leyenda{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:-4px 2px 10px;font-size:12px;color:var(--muted)}
 .leyenda span{display:inline-flex;align-items:center;gap:6px}
+.leyenda .grow{flex:1}
+.pill.lect{gap:6px;padding-left:3px;height:24px;font-weight:600}.pill.lect .pf{box-shadow:none}
+@media (max-width:720px){.leyenda .grow{flex-basis:100%;height:0}}
 .pill.canal{gap:6px;padding-left:3px;background:var(--surface2);color:var(--ink)}
 .pill.canal .pf{box-shadow:none}
 .res.fuera{opacity:.45}
@@ -373,6 +376,46 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--line)}
 .login .marca-g{width:86px;height:76px;margin:0 auto 6px;display:block;object-fit:contain}
 .login .letrero{margin:0 auto 4px;width:220px;height:33px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Calendario ordenado (dic 2026): el mes arriba y legible en el celular ===== */
+.cal-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cal-bar .grow{flex:1}
+.cal-apts{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cal-apts::-webkit-scrollbar{display:none}
+.cal-apts .chip{flex:none}
+.cal-pie{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:12px 4px 0;font-size:12px;color:var(--muted)}
+.cal-pie .canales{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.cal-pie .canales span{display:inline-flex;align-items:center;gap:5px}
+.cal-pie .grow{flex:1}
+.estado-lect{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.estado-lect .rev{text-decoration:none;cursor:pointer;padding-right:6px;gap:5px}
+.estado-lect .rev .ico{width:12px;height:12px;margin-left:-2px}
+/* Bloqueos: fondo claro rayado con el color del apartamento, se distinguen de una reserva y se leen bien */
+.res.bloqueo{opacity:1;color:color-mix(in srgb,var(--c) 80%,var(--ink));background-color:color-mix(in srgb,var(--c) 12%,var(--surface))!important;background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 20%,transparent) 0 4px,transparent 4px 9px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
+:root[data-tema=dark] .res.bloqueo{color:color-mix(in srgb,var(--c) 45%,#fff);background-color:color-mix(in srgb,var(--c) 22%,var(--surface))!important}
+.res.bloqueo .pf{opacity:.85}
+@media (max-width:720px){
+  .titulo{display:none}
+  .hero-row{margin-top:0}
+  .hero-in{padding-bottom:12px}
+  .hero{border-radius:0 0 20px 20px}
+  .wrap{padding-top:12px}
+  .banner{font-size:12.5px;padding:9px 12px;margin-bottom:10px}
+  .cal-bar{gap:6px}
+  .cal-bar .month{flex:1;justify-content:space-between}
+  .cal-bar .month b{min-width:0;flex:1;font-size:18px}
+  .cal-bar .grow{display:none}
+  .cal-bar .btn,.cal-bar .btn.icon{height:36px}
+  .cal-bar .btn.icon{width:36px}
+  .cal-bar .btn.nuevo{width:36px;padding:0;justify-content:center}
+  .cal-bar .btn.nuevo .lbl{display:none}
+  .cal-head div{padding:9px 0 7px;font-size:10px;letter-spacing:.06em}
+  .wk{min-height:72px}
+  .num{padding:5px 6px 3px}
+  .res{height:22px;font-size:11px;font-weight:600;padding:0 5px;margin:0 1px;gap:4px;border-radius:6px}
+  .res .pf{width:14px;height:14px;font-size:8.5px;margin-left:-2px}
+  .cal-pie{margin-top:10px;gap:8px 12px}
+}
 </style>
 </head>
 <body>
@@ -505,6 +548,24 @@ function noches(r){return Math.max(0,difDias(r.inicio,r.fin));}
 function cuenta(r){return r.estado==='activa'&&r.tipo==='reserva';}
 function letraP(p){p=String(p||'');return p==='Airbnb'?'A':p==='Booking'?'B':p==='Directa'?'D':'O';}
 function clavePf(p){p=String(p||'');return p==='Airbnb'?'airbnb':p==='Booking'?'booking':p==='Directa'?'directa':'otra';}
+/* Última lectura de los calendarios de cada plataforma, para verla en Calendario */
+function cuandoLeido(s){if(!s)return '';var d=s.slice(0,10),h=s.slice(11,16),hoy=hoyStr();return (d===hoy?'hoy':d===sumarDias(hoy,-1)?'ayer':fechaC(d))+' '+h;}
+function lecturas(){
+  var act={};aptsActivos().forEach(function(a){act[a.id]=1;});
+  var por={};(D.calendarios||[]).forEach(function(c){if(!act[c.aptId])return;var p=c.plataforma||'Otra';(por[p]=por[p]||[]).push(c);});
+  var ps=Object.keys(por).sort();if(!ps.length)return '';
+  var ahora=Date.now();
+  return '<div class="estado-lect" aria-label="Última lectura de los calendarios">'+ps.map(function(p){var cs=por[p],err=cs.filter(function(c){return c.ultimoError;}).length,
+      sin=cs.filter(function(c){return !c.ultimaLectura;}).length,
+      vieja=cs.map(function(c){return c.ultimaLectura||'';}).filter(Boolean).sort()[0]||'',
+      tarde=vieja&&(ahora-new Date(vieja.slice(0,19)+'-05:00').getTime())>3*3600*1000,
+      cl=err?'danger':(sin||tarde)?'warn':'ok',
+      txt=err?'no se pudo leer':sin&&!vieja?'sin leer':'leído '+cuandoLeido(vieja),
+      tit=p+': '+cs.length+(cs.length===1?' calendario':' calendarios')+(err?' · '+err+' con error':'')+(vieja?' · última lectura '+fechaHora(vieja):'');
+    /* si hay error, la píldora misma lleva a Configuración para revisarlo */
+    if(err&&ve('ajustes'))return '<a href="#" class="pill lect danger rev" data-ir="ajustes" title="'+esc(tit+' · tocar para revisar')+'">'+sello(p)+esc(p)+' · '+esc(txt)+' · Revisar'+ico('der','sm')+'</a>';
+    return '<span class="pill lect '+cl+'" title="'+esc(tit)+'">'+sello(p)+esc(p)+' · '+esc(txt)+'</span>';}).join('')+'</div>';
+}
 function sello(p){return '<i class="pf pf-'+clavePf(p)+'" aria-hidden="true">'+letraP(p).toLowerCase()+'</i>';}
 function calDe(r){return r&&r.calId?(D.calendarios||[]).filter(function(c){return c.id===r.calId;})[0]:null;}
 function nombreAnuncio(c){
@@ -623,7 +684,7 @@ function pintar(){
   if(soloVer&&cargando){av='<div class="banner info"><span class="spin"></span><div>Cargando lo más reciente…</div></div>';}
   else if(soloVer){var cf=OFF&&OFF.cargando?'Actualizando…':'Sin conexión. Estás viendo la copia guardada'+(cacheFecha?' del '+fechaHora(new Date(cacheFecha).toLocaleString('sv-SE',{timeZone:'America/Bogota'}).replace(' ','T')):'')+'. Para guardar cambios se necesita internet.';av='<div class="banner warn">'+ico('sinred')+'<div>'+cf+'</div></div>';}
   var errs=(D.calendarios||[]).filter(function(c){return c.ultimoError;});
-  if(errs.length&&!soloVer&&ve('ajustes'))av+='<div class="banner danger">'+ico('alerta')+'<div>'+errs.length+(errs.length>1?' calendarios no se pudieron leer':' calendario no se pudo leer')+' en la última sincronización. <a href="#" data-ir="ajustes">Revisar en Configuración</a></div></div>';
+  if(errs.length&&!soloVer&&ve('ajustes')&&UI.tab!=='calendario')av+='<div class="banner danger">'+ico('alerta')+'<div>'+errs.length+(errs.length>1?' calendarios no se pudieron leer':' calendario no se pudo leer')+' en la última sincronización. <a href="#" data-ir="ajustes">Revisar en Configuración</a></div></div>';
   document.getElementById('aviso').innerHTML=av;
   var vista=document.getElementById('vista');
   if(!visibles.length){vista.innerHTML='<div class="card empty">'+ico('candado')+'<div>Tu categoría todavía no tiene pestañas asignadas.</div><div class="small" style="margin-top:6px">Pídele a la administradora que te dé permiso.</div></div>';return;}
@@ -659,11 +720,10 @@ function choques(){
 function vCalendario(v){
   var m=UI.mesCal, ini=m+'-01', n=diasMes(m), hoy=hoyStr(), ch=choques();
   var vis=aptsActivos().filter(function(a){return !UI.aptsOcultos[a.id];});
-  var h='<div class="bar"><div class="month"><button class="btn icon" type="button" data-mes-cal="-1" aria-label="Mes anterior">'+ico('izq')+'</button><b>'+nombreMes(m)+'</b><button class="btn icon" type="button" data-mes-cal="1" aria-label="Mes siguiente">'+ico('der')+'</button></div>'+
-    '<button class="btn" type="button" data-mes-cal="0">'+ico('hoy','sm')+'Hoy</button><div class="grow"></div>'+
-    '<div class="chips">'+aptsActivos().map(function(a){return '<button type="button" class="chip'+(UI.aptsOcultos[a.id]?' off':'')+'" data-ver-apt="'+esc(a.id)+'"><i class="dot" style="background:'+esc(vivo(a.color))+'"></i>'+esc(a.nombre)+'</button>';}).join('')+'</div>'+
-    (puede('reservas','c')?'<button class="btn primary" type="button" data-nueva-res>'+ico('mas','sm')+'Nuevo</button>':'')+'</div>';
-  if(D.ultimaSincronizacion)h+='<div class="small muted" style="margin:-4px 2px 10px">Calendario actualizado el '+esc(fechaHora(D.ultimaSincronizacion))+'</div>';
+  var h='<div class="cal-bar"><div class="month"><button class="btn icon" type="button" data-mes-cal="-1" aria-label="Mes anterior">'+ico('izq')+'</button><b>'+nombreMes(m)+'</b><button class="btn icon" type="button" data-mes-cal="1" aria-label="Mes siguiente">'+ico('der')+'</button></div>'+
+    '<div class="grow"></div><button class="btn" type="button" data-mes-cal="0">'+ico('hoy','sm')+'Hoy</button>'+
+    (puede('reservas','c')?'<button class="btn primary nuevo" type="button" data-nueva-res aria-label="Nueva reserva">'+ico('mas','sm')+'<span class="lbl">Nuevo</span></button>':'')+'</div>'+
+    (aptsActivos().length>1?'<div class="cal-apts" aria-label="Apartamentos">'+aptsActivos().map(function(a){return '<button type="button" class="chip'+(UI.aptsOcultos[a.id]?' off':'')+'" data-ver-apt="'+esc(a.id)+'" aria-pressed="'+(UI.aptsOcultos[a.id]?'false':'true')+'"><i class="dot" style="background:'+esc(vivo(a.color))+'"></i>'+esc(a.nombre)+'</button>';}).join('')+'</div>':'');
   var fut=ch.pares.filter(function(p){return p[0].fin>hoy&&p[1].fin>hoy;});
   if(fut.length)h+='<div class="banner danger">'+ico('alerta')+'<div><b>Posible doble reserva.</b> '+fut.map(function(p){return esc(nombreApt(p[0].aptId))+': '+esc(p[0].plataforma)+' y '+esc(p[1].plataforma)+' desde el '+fechaC(p[0].inicio>p[1].inicio?p[0].inicio:p[1].inicio);}).join(' · ')+'</div></div>';
   if(!aptsActivos().length){v.innerHTML=h+'<div class="card empty">'+ico('casa')+'<div>Aún no hay apartamentos.</div>'+(ve('ajustes')?'<div class="small" style="margin:6px 0 14px">Agrégalos en Configuración con los enlaces de calendario de cada uno.</div><button class="btn primary" type="button" data-ir="ajustes">'+ico('ajustes','sm')+'Ir a Configuración</button>':'')+'</div>';return;}
@@ -673,7 +733,7 @@ function vCalendario(v){
   var activas=(D.reservas||[]).filter(function(r){return r.estado==='activa'&&r.tipo!=='espejo'&&r.aptId in orden;});
   var hay={};activas.forEach(function(r){hay[clavePf(r.plataforma)]=r.plataforma;});
   var ley=['Airbnb','Booking','Directa'].concat(hay.otra?['Otra']:[]);
-  h+='<div class="leyenda" aria-label="Canales">'+ley.map(function(p){return '<span>'+sello(p)+(p==='Otra'?'Otro canal':p)+'</span>';}).join('')+'</div>';
+  var pie='<div class="cal-pie"><div class="canales" aria-label="Canales">'+ley.map(function(p){return '<span>'+sello(p)+(p==='Otra'?'Otro canal':p)+'</span>';}).join('')+'</div><span class="grow"></span>'+lecturas()+'</div>';
   var cal='<div class="card cal"><div class="cal-head">'+SEMANA.map(function(d){return '<div>'+d+'</div>';}).join('')+'</div>';
   for(var w=0;w<semanas;w++){
     var d0=sumarDias(inicioGrid,w*7), d6=sumarDias(d0,6), bg='', nums='';
@@ -696,16 +756,18 @@ function vCalendario(v){
     var barras=ev.map(function(r){
       var c0=difDias(d0,r._ini)+1, span=difDias(r._ini,r._fin)+1, l=carriles[r.aptId][r._lane];
       var cutL=r.inicio<d0, cutR=sumarDias(r.fin,-1)>d6;
-      var hu=String(r.huesped||'').trim(), et=r.tipo==='bloqueo'?'Bloqueado':(hu||r.plataforma), etC=r.tipo==='bloqueo'?'Bloq.':(hu?hu.split(/\s+/)[0]:r.plataforma);
+      var hu=String(r.huesped||'').trim(), na=nombreApt(r.aptId), et=r.tipo==='bloqueo'?'Bloqueado · '+na:(hu||na), largo=difDias(ini2b(r,d0),fin2b(r,d6))>=2, etC=r.tipo==='bloqueo'?(largo?'Bloqueado':'Bloq.'):(hu?(largo?hu:hu.split(/\s+/)[0]):(largo?na:na.split(/\s+/)[0]));
       var fueraMes=mesDe(r._fin)!==m&&mesDe(r._ini)!==m;
-      return '<button type="button" class="res'+(r.tipo==='bloqueo'?' bloqueo':'')+(ch.set[r.uid]?' choque':'')+(cutL?' cut-l':'')+(cutR?' cut-r':'')+(fueraMes?' fuera':'')+'" data-res="'+esc(r.uid)+'" style="grid-column:'+c0+' / span '+span+';grid-row:'+l.fila+';background-color:'+esc(colorApt(r.aptId))+'" title="'+esc((hu?hu+' · ':'')+nombreApt(r.aptId)+' · '+r.plataforma+' · '+fechaC(r.inicio)+' al '+fechaC(r.fin))+'" aria-label="'+esc((r.tipo==='bloqueo'?'Bloqueado':(hu||'Reserva'))+' por '+r.plataforma+', '+nombreApt(r.aptId))+'">'+sello(r.plataforma)+'<span class="txt">'+esc(et)+'</span><span class="txt-c">'+esc(etC)+'</span></button>';
+      return '<button type="button" class="res'+(r.tipo==='bloqueo'?' bloqueo':'')+(ch.set[r.uid]?' choque':'')+(cutL?' cut-l':'')+(cutR?' cut-r':'')+(fueraMes?' fuera':'')+'" data-res="'+esc(r.uid)+'" style="grid-column:'+c0+' / span '+span+';grid-row:'+l.fila+';--c:'+esc(colorApt(r.aptId))+';background-color:'+esc(colorApt(r.aptId))+'" title="'+esc((hu?hu+' · ':'')+nombreApt(r.aptId)+' · '+r.plataforma+' · '+fechaC(r.inicio)+' al '+fechaC(r.fin))+'" aria-label="'+esc((r.tipo==='bloqueo'?'Bloqueado':(hu||'Reserva'))+' por '+r.plataforma+', '+nombreApt(r.aptId))+'">'+sello(r.plataforma)+'<span class="txt">'+esc(et)+'</span><span class="txt-c">'+esc(etC)+'</span></button>';
     }).join('');
     cal+='<div class="wk"><div class="wk-bg">'+bg+'</div><div class="wk-grid">'+nums+barras+'</div></div>';
   }
-  cal+='</div>';
-  v.innerHTML=h+cal+'<div class="two">'+movimientos()+'<div class="card pad small muted" style="align-self:start"><div class="h2">'+ico('etiqueta')+'Cómo leer el calendario</div>Cada apartamento va en su propia línea y con su color, y cada reserva muestra el nombre del huésped. El sello redondo al inicio dice por dónde llegó: rojo coral es Airbnb, azul es Booking y dorado es directa. Airbnb y Booking no mandan el nombre en el calendario: mientras no lo anotes en la reserva, sale Airbnb o Booking. Las rayas son fechas bloqueadas. Toca una reserva para ver el huésped, los abonos y el comprobante.'+(nuevaOk?' Toca un día vacío para crear una reserva ese día.':'')+' En el celular, desliza el calendario a los lados para cambiar de mes.</div></div>';
+  cal+='</div>'+pie;
+  v.innerHTML=h+cal+'<div class="two">'+movimientos()+'<div class="card pad small muted" style="align-self:start"><div class="h2">'+ico('etiqueta')+'Cómo leer el calendario</div>Cada apartamento va en su propia línea y con su color, y cada reserva muestra el nombre del huésped. El sello redondo al inicio dice por dónde llegó: rojo coral es Airbnb, azul es Booking y dorado es directa. Airbnb y Booking no mandan el nombre en el calendario: mientras no lo anotes en la reserva, sale el nombre del apartamento. Las barras claras con rayas son fechas bloqueadas. Debajo del mes ves a qué hora se leyó cada plataforma por última vez. Toca una reserva para ver el huésped, los abonos y el comprobante.'+(nuevaOk?' Toca un día vacío para crear una reserva ese día.':'')+' En el celular, desliza el calendario a los lados para cambiar de mes.</div></div>';
   if(vCalendario.dir){var ce=v.querySelector('.cal');if(ce)ce.classList.add(vCalendario.dir>0?'desliza-izq':'desliza-der');vCalendario.dir=0;}
 }
+function ini2b(r,d0){return r.inicio<d0?d0:r.inicio;}
+function fin2b(r,d6){var u=sumarDias(r.fin,-1);return u>d6?d6:u;}
 function movimientos(){
   var hoy=hoyStr(), hasta=sumarDias(hoy,7), ev=[];
   (D.reservas||[]).filter(cuenta).forEach(function(r){
