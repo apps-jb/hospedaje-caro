@@ -117,10 +117,21 @@ Un apartamento puede tener varios enlaces (por ejemplo, dos anuncios de Airbnb y
 
 - En el calendario, cada reserva lleva un sello redondo con el canal: coral = Airbnb, azul = Booking, dorado = directa. Al abrirla sale el **anuncio** por el que llegó. El nombre del anuncio se escribe al conectar o editar cada calendario (si no, sale «Anuncio de Airbnb · apartamento»).
 
+## Estrategia
+
+Pestaña **Estrategia** (menú lateral › Administración). Todo sale de las reservas de la app, del CSV de Airbnb o de lo que tú anotas; si falta un dato, lo avisa en vez de inventarlo.
+
+- **Anuncios de la zona** (hoja `Competidores`): anota el anuncio propio de cada apartamento (marca «Es el anuncio de este apartamento»; sale con `propio = si`, uno por apartamento) y los anuncios de la competencia, con precio por noche, calificación y reseñas.
+- **Importar CSV de Airbnb** (hoja `Historial`): en Airbnb, Ganancias › Historial de transacciones › descargar CSV. Se lee en el navegador; solo se usan las filas «Reservación», con fechas MM/DD/AAAA y en COP. Las filas con el mismo código se suman en una reserva y las anuladas o reembolsadas se omiten. Al guardar, cada código reemplaza al anterior: importar el mismo archivo dos veces no duplica. No se guarda el nombre del huésped.
+- **Tus números** (últimos 12 meses completos, por apartamento): ocupación por mes, tarifa media por noche, estadía media, ingresos y días sin reservas. Reservas de la app y del CSV se combinan sin contar dos veces una estadía que cae en las mismas fechas (si la reserva no tiene valor, se toma el del CSV). Un mes cuenta solo si hay datos desde antes de que empiece: un mes sin datos sale «–», no como vacío.
+- **Frente a la competencia**: mediana de precio, calificación y reseñas de la zona contra tu anuncio.
+- **Qué hacer**: reglas con prioridad Alta, Media o Baja, cada una con el dato que la dispara: precio frente a la zona y a tu ocupación, meses flojos (menos de 40 %) y llenos (85 % o más), noches sueltas entre reservas, estadía media baja (menos de 2 noches), calificación o reseñas bajo la zona, días sin reservas y avisos de datos que faltan. Con menos de 3 anuncios de la zona no se recomienda nada sobre precio ni reseñas. Los umbrales están en `UMBRAL` (`Index.html`).
+- Todo queda en la copia local, así que se ve sin internet; guardar, importar o borrar necesita conexión. El permiso se da en Usuarios › Categorías (columna Estrategia) y se revisa en el servidor; los dueños solo ven lo de sus apartamentos.
+
 ## Usuarios y permisos
 
 - La administradora entra solo con su clave y siempre ve y puede hacer todo. **Configuración** y **Usuarios** están en el menú lateral (botón ☰ arriba a la izquierda); Calendario, Reservas, Dashboard y Gastos van en la barra principal y no se repiten en el menú. Usuarios es solo suya.
-- En **Usuarios › Categorías y permisos** cada categoría dice qué pestañas ve (Calendario, Reservas, Dashboard, Gastos, Configuración) y si puede crear, editar o borrar en cada una. Crear, editar y borrar en **Calendario** permite manejar las reservas desde el calendario aunque la categoría no tenga la pestaña Reservas (los abonos siguen dependiendo del permiso de abonos en Reservas). En Reservas también se marca si puede registrar abonos. Vienen tres: Asistente, Dueño y Solo ver; se pueden cambiar o crear más.
+- En **Usuarios › Categorías y permisos** cada categoría dice qué pestañas ve (Calendario, Reservas, Dashboard, Gastos, Configuración, Estrategia) y si puede crear, editar o borrar en cada una. Crear, editar y borrar en **Calendario** permite manejar las reservas desde el calendario aunque la categoría no tenga la pestaña Reservas (los abonos siguen dependiendo del permiso de abonos en Reservas). En Reservas también se marca si puede registrar abonos. Vienen tres: Asistente, Dueño y Solo ver; se pueden cambiar o crear más.
 - A cada usuario se le eligen los apartamentos que ve (o «Todos»). Un dueño con un solo apartamento ve solo sus reservas, abonos, gastos y su dashboard; los calendarios privados de Airbnb y Booking no se le muestran.
 - Al guardar un usuario con clave sale su **link personal** (Copiar o Compartir). Al abrirlo en su celular entra directo con su usuario, sin escribir nada; el link se borra de la barra después de abrir. Funciona como su clave: si lo pierde, cámbiale la clave y mándale el link nuevo.
 - Los permisos se revisan en el servidor en cada cambio, así que alguien sin permiso no puede cambiar nada aunque intente desde su pantalla.

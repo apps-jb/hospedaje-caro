@@ -416,6 +416,18 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--line)}
   .res .pf{width:14px;height:14px;font-size:8.5px;margin-left:-2px}
   .cal-pie{margin-top:10px;gap:8px 12px}
 }
+/* ===== Estrategia ===== */
+.est-it{padding:12px 18px;border-bottom:1px solid var(--line2)}
+.est-it:last-child{border-bottom:0}
+.est-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.est-h b{font-weight:600;flex:1;min-width:0}
+.est-it p{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
+.est-it p b{color:var(--ink);font-weight:600}
+.est-it .btn{margin-top:10px}
+table.t.mes th,table.t.mes td{text-align:center;padding:9px 6px}
+table.t.mes th:first-child,table.t.mes td:first-child{text-align:left;padding-left:12px}
+table.t td.celda-f{background:var(--danger-soft);color:var(--danger);font-weight:600}
+table.t td.celda-l{background:var(--ok-soft);color:var(--ok);font-weight:600}
 </style>
 </head>
 <body>
@@ -580,19 +592,19 @@ function lista(s){return String(s||'').split(',').map(function(x){return x.trim(
 var CLAVE_LS='hospedaje.clave', DATOS_LS='hospedaje.datos.v1', UI_LS='hospedaje.ui';
 var SHELL=!!SHELL_URL;
 var CLAVE='', D=null, soloVer=false, cargando=false, cacheFecha='', OFF=window.__OFF||null;
-var UI={tab:'calendario',mesCal:mesDe(hoyStr()),aptsOcultos:{},mesRes:mesDe(hoyStr()),filtroRes:'proximas',aptRes:'',busca:'',mesGas:mesDe(hoyStr()),mesDash:mesDe(hoyStr()),aptDash:''};
+var UI={tab:'calendario',mesCal:mesDe(hoyStr()),aptsOcultos:{},mesRes:mesDe(hoyStr()),filtroRes:'proximas',aptRes:'',busca:'',mesGas:mesDe(hoyStr()),mesDash:mesDe(hoyStr()),aptDash:'',aptEst:'',estTodo:false};
 var ls={get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}},set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}},del:function(k){try{localStorage.removeItem(k);}catch(e){}}};
 try{var u0=JSON.parse(ls.get(UI_LS)||'null');if(u0)Object.keys(u0).forEach(function(k){if(k in UI)UI[k]=u0[k];});}catch(e){}
 /* Permisos de quien entra. Datos viejos sin "yo" son de la administradora (antes no había usuarios). */
-var TAB_CLAVE={calendario:'cal',reservas:'res',dashboard:'dash',gastos:'gas',ajustes:'aju',usuarios:'usu'};
-function yo(){return (D&&D.yo)||{admin:true,nombre:'Administradora',ve:['cal','res','dash','gas','aju','usu'],perm:{},apts:[]};}
+var TAB_CLAVE={calendario:'cal',reservas:'res',dashboard:'dash',gastos:'gas',ajustes:'aju',estrategia:'est',usuarios:'usu'};
+function yo(){return (D&&D.yo)||{admin:true,nombre:'Administradora',ve:['cal','res','dash','gas','aju','est','usu'],perm:{},apts:[]};}
 function esAdmin(){return !!yo().admin;}
 function ve(tab){var k=TAB_CLAVE[tab]||tab;return k==='usu'?esAdmin():(esAdmin()||yo().ve.indexOf(k)>=0);}
 function puede(tab,letra){if(soloVer||OFF)return false;if(esAdmin())return true;var k=TAB_CLAVE[tab]||tab,p=yo().perm||{};
   if(ve(k)&&String(p[k]||'').indexOf(letra)>=0)return true;
   /* las reservas también se crean, editan y borran desde el calendario */
   return k==='res'&&letra!=='a'&&ve('cal')&&String(p.cal||'').indexOf(letra)>=0;}
-function guardarUI(){ls.set(UI_LS,JSON.stringify({tab:UI.tab,aptDash:UI.aptDash,aptsOcultos:UI.aptsOcultos}));}
+function guardarUI(){ls.set(UI_LS,JSON.stringify({tab:UI.tab,aptDash:UI.aptDash,aptEst:UI.aptEst,aptsOcultos:UI.aptsOcultos}));}
 window.__vista=function(){return UI;};
 function arriba(m){if(!SHELL||OFF)return;try{window.top.postMessage(m,SHELL_ORIGEN);}catch(e){}}
 
@@ -656,9 +668,9 @@ function pantallaClave(nueva){
 }
 
 /* ================= Pintado ================= */
-var TABS=[['calendario','Calendario','calendario'],['reservas','Reservas','lista'],['dashboard','Dashboard','grafica'],['gastos','Gastos','billetera'],['ajustes','Configuración','ajustes'],['usuarios','Usuarios','usuarios']];
+var TABS=[['calendario','Calendario','calendario'],['reservas','Reservas','lista'],['dashboard','Dashboard','grafica'],['gastos','Gastos','billetera'],['ajustes','Configuración','ajustes'],['estrategia','Estrategia','tendencia'],['usuarios','Usuarios','usuarios']];
 var PRINCIPALES=['calendario','reservas','dashboard','gastos'];
-var SUBTITULOS={calendario:'Las reservas de Airbnb, Booking y directas en un solo mes',reservas:'Huéspedes, abonos y comprobantes',dashboard:'Cómo va el negocio y cada apartamento',gastos:'Lo que se paga cada mes',ajustes:'Apartamentos, calendarios y datos del comprobante',usuarios:'Quién entra y qué puede ver o hacer'};
+var SUBTITULOS={calendario:'Las reservas de Airbnb, Booking y directas en un solo mes',reservas:'Huéspedes, abonos y comprobantes',dashboard:'Cómo va el negocio y cada apartamento',gastos:'Lo que se paga cada mes',ajustes:'Apartamentos, calendarios y datos del comprobante',estrategia:'Tus números, la zona y qué hacer para llenar más',usuarios:'Quién entra y qué puede ver o hacer'};
 function cerrarMenu(){document.body.classList.remove('menu-abierto');var b=document.getElementById('btnMenu');if(b)b.setAttribute('aria-expanded','false');}
 function pintar(){
   if(!D)return;
@@ -688,7 +700,7 @@ function pintar(){
   document.getElementById('aviso').innerHTML=av;
   var vista=document.getElementById('vista');
   if(!visibles.length){vista.innerHTML='<div class="card empty">'+ico('candado')+'<div>Tu categoría todavía no tiene pestañas asignadas.</div><div class="small" style="margin-top:6px">Pídele a la administradora que te dé permiso.</div></div>';return;}
-  ({calendario:vCalendario,reservas:vReservas,dashboard:vDashboard,gastos:vGastos,ajustes:vAjustes,usuarios:vUsuarios}[UI.tab]||vCalendario)(vista);
+  ({calendario:vCalendario,reservas:vReservas,dashboard:vDashboard,gastos:vGastos,ajustes:vAjustes,estrategia:vEstrategia,usuarios:vUsuarios}[UI.tab]||vCalendario)(vista);
 }
 function subtitulo(tab){var y=yo();if(!y.admin&&y.apts&&y.apts.length&&D&&tab!=='usuarios')return (y.apts.length===1?'Apartamento ':'Apartamentos ')+y.apts.map(nombreApt).join(', ');return SUBTITULOS[tab]||'';}
 function apts(){return D.apartamentos||[];}
@@ -932,7 +944,7 @@ function vAjustes(v){
 function botonAj(){return '<button class="btn primary" type="button" data-guardar-aj data-cargando="Guardando…">'+ico('guardar','sm')+'<span>Guardar</span></button>';}
 
 /* ================= Usuarios y categorías (solo la administradora) ================= */
-var PERM_TABS=[['cal','Calendario','calendario','ceb'],['res','Reservas','lista','ceba'],['dash','Dashboard','grafica',''],['gas','Gastos','billetera','ceb'],['aju','Configuración','ajustes','ceb']];
+var PERM_TABS=[['cal','Calendario','calendario','ceb'],['res','Reservas','lista','ceba'],['dash','Dashboard','grafica',''],['gas','Gastos','billetera','ceb'],['aju','Configuración','ajustes','ceb'],['est','Estrategia','tendencia','ceb']];
 var PERM_LETRAS=[['c','Crear'],['e','Editar'],['b','Borrar'],['a','Abonos']];
 function categorias(){return D.categorias||[];}
 function catPorId(id){return categorias().filter(function(c){return c.id===id;})[0];}
@@ -1484,6 +1496,412 @@ function comprobante(r,btn){
 }
 function confirm_sinvalor(btn){if(btn.dataset.seguro==='1')return true;btn.dataset.seguro='1';btn.querySelector('span:last-child').textContent='Crear igual';toast('Esta reserva no tiene valor. Toca otra vez para crear el comprobante.');return false;}
 
+/* ================= Estrategia ================= */
+/* Todo sale de las reservas, del CSV de Airbnb o de lo que se anotó. Nada se inventa: si falta un dato, se avisa. */
+/*MOTOR-INICIO*/
+var UMBRAL={flojo:40,lleno:85,minMeses:3,minComp:3,precioDif:10,ocupBaja:50,ocupAlta:75,estadiaBaja:2,minEstadias:5,
+  califDif:0.1,califBaja:4.5,resenasPct:50,libresAnio:55,prox30Libres:60,huecoNoches:5,sueltasMax:2,sueltasPasadas:3,urgenteDias:14,viejoDias:90};
+function normCsv(t){return sinTildes(t).replace(/\s+/g,' ').trim();}
+function mediana(a){a=a.filter(function(x){return isFinite(x);}).sort(function(x,y){return x-y;});if(!a.length)return null;var m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;}
+function dec1(x){return (Math.round(x*10)/10).toLocaleString('es-CO');}
+function nNoches(n){return n+(n===1?' noche':' noches');}
+function mesCorto(m){return MES_C[+m.slice(5,7)-1]+' '+m.slice(0,4);}
+function rangoNoches(g){return fechaC(g.ini)+(g.n>1?' al '+fechaC(sumarDias(g.fin,-1)):'');}
+
+/* --- CSV de Airbnb: se lee aquí, en el navegador --- */
+function leerCsv(texto){
+  var t=String(texto||'').replace(/^﻿/,''), prim=t.split(/\r?\n/)[0]||'';
+  var sep=(prim.match(/;/g)||[]).length>(prim.match(/,/g)||[]).length?';':',';
+  var filas=[],fila=[],cel='',q=false,i,c;
+  function cerrar(){fila.push(cel);cel='';if(fila.length>1||fila[0]!=='')filas.push(fila);fila=[];}
+  for(i=0;i<t.length;i++){
+    c=t.charAt(i);
+    if(q){if(c==='"'){if(t.charAt(i+1)==='"'){cel+='"';i++;}else q=false;}else cel+=c;}
+    else if(c==='"'&&cel==='')q=true;
+    else if(c===sep){fila.push(cel);cel='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t.charAt(i+1)==='\n')i++;cerrar();}
+    else cel+=c;
+  }
+  if(cel!==''||fila.length)cerrar();
+  return filas;
+}
+/* MM/DD/AAAA → AAAA-MM-DD. Si no es una fecha de verdad (o viene con el día primero) devuelve '' */
+function fechaMDA(t){
+  var m=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(String(t==null?'':t));if(!m)return '';
+  var mes=+m[1],dia=+m[2],a=+m[3],d=new Date(Date.UTC(a,mes-1,dia));
+  if(mes<1||mes>12||d.getUTCMonth()!==mes-1||d.getUTCDate()!==dia)return '';
+  return a+'-'+(mes<10?'0':'')+mes+'-'+(dia<10?'0':'')+dia;
+}
+function columnasCsv(cab){
+  var h=cab.map(normCsv);
+  function buscar(al){for(var i=0;i<al.length;i++){var j=h.indexOf(al[i]);if(j>=0)return j;}return -1;}
+  return {tipo:buscar(['tipo','type']),codigo:buscar(['codigo de confirmacion','confirmation code']),
+    inicio:buscar(['fecha de inicio','start date']),fin:buscar(['fecha de finalizacion','fecha de fin','end date']),
+    anuncio:buscar(['anuncio','listing']),bruto:buscar(['ingresos brutos','gross earnings']),monto:buscar(['monto','amount']),moneda:buscar(['moneda','currency'])};
+}
+/* Devuelve {error} o {filas:[{codigo,anuncio,inicio,fin,noches,total}], leidas, omitidas:{...}}. Solo filas "Reservación"; las del mismo código se suman en una reserva. */
+function importarCsv(texto){
+  var f=leerCsv(texto);
+  if(f.length<2)return {error:'El archivo está vacío o no es un CSV.'};
+  var c=columnasCsv(f[0]), falta=[];
+  [['tipo','Tipo'],['codigo','Código de confirmación'],['inicio','Fecha de inicio'],['fin','Fecha de finalización'],['anuncio','Anuncio']].forEach(function(x){if(c[x[0]]<0)falta.push(x[1]);});
+  if(c.bruto<0&&c.monto<0)falta.push('Ingresos brutos (o Monto)');
+  if(falta.length)return {error:'Este archivo no parece el CSV de Airbnb: le faltan las columnas '+falta.join(', ')+'. Las que trae: '+f[0].map(function(x){return String(x).trim();}).filter(Boolean).slice(0,14).join(', ')+'.'};
+  var om={otroTipo:0,sinCodigo:0,fechas:0,moneda:0,anuladas:0}, por={}, orden=[], colM=c.bruto>=0?c.bruto:c.monto;
+  f.slice(1).forEach(function(r){
+    var tipo=normCsv(r[c.tipo]);
+    if(tipo!=='reservacion'&&tipo!=='reservation'){om.otroTipo++;return;}
+    var cod=String(r[c.codigo]||'').trim();if(!cod){om.sinCodigo++;return;}
+    var ini=fechaMDA(r[c.inicio]),fin=fechaMDA(r[c.fin]);if(!ini||!fin||fin<=ini){om.fechas++;return;}
+    if(c.moneda>=0){var mo=String(r[c.moneda]||'').trim().toUpperCase();if(mo&&mo!=='COP'){om.moneda++;return;}}
+    var monto=num(r[colM]),g=por['c|'+cod];
+    if(!g){g=por['c|'+cod]={codigo:cod,anuncio:String(r[c.anuncio]||'').trim(),inicio:ini,fin:fin,total:0,neg:false};orden.push(g);}
+    g.total+=monto;if(monto<0)g.neg=true;if(ini<g.inicio)g.inicio=ini;if(fin>g.fin)g.fin=fin;
+  });
+  var filas=orden.filter(function(g){if(g.total<0||(g.total===0&&g.neg)){om.anuladas++;return false;}return true;}).map(function(g){
+    return {codigo:g.codigo,anuncio:g.anuncio,inicio:g.inicio,fin:g.fin,noches:difDias(g.inicio,g.fin),total:g.total};});
+  return {filas:filas,leidas:f.length-1,omitidas:om};
+}
+
+/* --- Tus números: reservas de la app + historial del CSV, sin contar dos veces lo que se cruza --- */
+function estadiasApt(d,aptId){
+  var base=(d.reservas||[]).filter(function(r){return cuenta(r)&&r.aptId===aptId&&r.inicio&&r.fin&&r.fin>r.inicio;})
+    .map(function(r){return {ini:r.inicio,fin:r.fin,total:num(r.total),fuente:'reserva'};});
+  var extra=[];
+  (d.historial||[]).filter(function(h){return h.aptId===aptId&&h.inicio&&h.fin&&h.fin>h.inicio;}).forEach(function(h){
+    var tot=num(h.total),coinc=base.filter(function(r){return r.ini<h.fin&&h.inicio<r.fin;});
+    if(!coinc.length){extra.push({ini:h.inicio,fin:h.fin,total:tot,fuente:'historial'});return;}
+    /* la misma estadía en las dos fuentes: cuenta una vez; si la reserva no tiene valor, se toma el del CSV */
+    if(coinc.length===1&&!coinc[0].total&&tot&&!coinc[0].conCsv){coinc[0].total=tot;coinc[0].conCsv=true;}
+  });
+  return base.concat(extra).sort(function(a,b){return a.ini<b.ini?-1:a.ini>b.ini?1:0;});
+}
+function nochesDe(est){var o={};est.forEach(function(s){for(var f=s.ini;f<s.fin;f=sumarDias(f,1))o[f]=1;});return o;}
+function bloqueosApt(d,aptId){
+  return (d.reservas||[]).filter(function(r){return r.estado==='activa'&&r.tipo==='bloqueo'&&r.aptId===aptId&&r.inicio&&r.fin&&r.fin>r.inicio;}).map(function(r){return {ini:r.inicio,fin:r.fin};});
+}
+/* Últimos 12 meses COMPLETOS. Un mes solo cuenta si hay datos desde antes de que empiece (el primer mes con datos pudo empezar a medias). */
+function analizarApt(d,aptId,hoy){
+  var U=UMBRAL,mAct=mesDe(hoy),meses=[],i;
+  for(i=12;i>=1;i--)meses.push(mesSum(mAct,-i));
+  var ini12=meses[0]+'-01',fin12=mAct+'-01';
+  var st=estadiasApt(d,aptId),oc=nochesDe(st),bl=nochesDe(bloqueosApt(d,aptId)),desde=st.length?st[0].ini:'';
+  var A={aptId:aptId,hayDatos:st.length>0,desde:desde,meses:[],mesesCub:0,diasCub:0,ocup:0,bloqLibres:0};
+  meses.forEach(function(m){
+    var n=diasMes(m),cub=!!desde&&m>mesDe(desde),o=0,b=0;
+    if(cub)for(var k=1;k<=n;k++){var f=m+'-'+(k<10?'0':'')+k;if(oc[f])o++;else if(bl[f])b++;}
+    A.meses.push({m:m,dias:n,cubierto:cub,ocup:o,pct:cub?o/n*100:null});
+    if(cub){A.mesesCub++;A.diasCub+=n;A.ocup+=o;A.bloqLibres+=b;}
+  });
+  A.ocup12=A.diasCub?A.ocup/A.diasCub*100:null;
+  A.libres=A.diasCub-A.ocup;
+  var en=st.filter(function(s){return s.ini>=ini12&&s.ini<fin12;}),cv=en.filter(function(s){return s.total>0;});
+  A.nEst=en.length;
+  A.nochesEst=en.reduce(function(t,s){return t+difDias(s.ini,s.fin);},0);
+  A.unaNoche=en.filter(function(s){return difDias(s.ini,s.fin)===1;}).length;
+  A.estadia=A.nEst?A.nochesEst/A.nEst:null;
+  A.ingresos=en.reduce(function(t,s){return t+s.total;},0);
+  A.sinValor=A.nEst-cv.length;
+  A.nochesValor=cv.reduce(function(t,s){return t+difDias(s.ini,s.fin);},0);
+  A.sumaValor=cv.reduce(function(t,s){return t+s.total;},0);
+  A.tarifa=A.nochesValor?A.sumaValor/A.nochesValor:null;
+  /* noches sueltas: huecos de 1 o 2 noches entre dos estadías (sin bloqueos) */
+  var fs=Object.keys(oc).sort(),runs=[],a0='',p='';
+  fs.forEach(function(f){if(!a0)a0=f;else if(f!==sumarDias(p,1)){runs.push({ini:a0,fin:sumarDias(p,1)});a0=f;}p=f;});
+  if(a0)runs.push({ini:a0,fin:sumarDias(p,1)});
+  A.sueltasFut=[];A.sueltasPas=[];
+  for(i=0;i+1<runs.length;i++){
+    var g0=runs[i].fin,g1=runs[i+1].ini,n=difDias(g0,g1);
+    if(n<1||n>U.sueltasMax)continue;
+    var bq=false;for(var f2=g0;f2<g1;f2=sumarDias(f2,1))if(bl[f2])bq=true;
+    if(bq)continue;
+    var g={ini:g0,fin:g1,n:n};
+    if(g1>hoy)A.sueltasFut.push(g);else if(g0>=ini12)A.sueltasPas.push(g);
+  }
+  /* próximos 30 días y huecos largos en los próximos 60 */
+  var o30=0,b30=0;
+  for(i=0;i<30;i++){var f3=sumarDias(hoy,i);if(oc[f3])o30++;else if(bl[f3])b30++;}
+  A.prox={dias:30,ocup:o30,bloq:b30,libres:30-o30-b30};
+  A.calOk=(d.calendarios||[]).some(function(c){return c.aptId===aptId&&c.ultimaLectura&&!c.ultimoError;});
+  A.huecos=[];
+  var h0='';
+  for(i=0;i<=60;i++){
+    var f4=sumarDias(hoy,i),libre=i<60&&!oc[f4]&&!bl[f4];
+    if(libre){if(!h0)h0=f4;}
+    else if(h0){var nn=difDias(h0,f4);if(nn>=U.huecoNoches)A.huecos.push({ini:h0,fin:f4,n:nn});h0='';}
+  }
+  return A;
+}
+function resumenEst(lista){
+  var T={diasCub:0,ocup:0,libres:0,bloqLibres:0,nEst:0,nochesEst:0,unaNoche:0,ingresos:0,sinValor:0,nochesValor:0,sumaValor:0,mesesCub:0};
+  lista.forEach(function(A){Object.keys(T).forEach(function(k){T[k]+=A[k]||0;});});
+  T.ocup12=T.diasCub?T.ocup/T.diasCub*100:null;
+  T.estadia=T.nEst?T.nochesEst/T.nEst:null;
+  T.tarifa=T.nochesValor?T.sumaValor/T.nochesValor:null;
+  return T;
+}
+
+/* --- Frente a la competencia: medianas de los anuncios de la zona contra el anuncio propio --- */
+function compararApt(d,aptId){
+  var todos=(d.competidores||[]).filter(function(c){return c.aptId===aptId;});
+  var propio=todos.filter(function(c){return c.propio==='si';})[0]||null, comps=todos.filter(function(c){return c.propio!=='si';});
+  function v(c,campo){
+    if(!c||String(c[campo]==null?'':c[campo]).trim()==='')return null;
+    var x=campo==='calificacion'?numDec(c[campo]):num(c[campo]);
+    return (campo==='resenas'?x>=0:x>0)?x:null;
+  }
+  function metrica(campo){
+    var xs=comps.map(function(c){return v(c,campo);}).filter(function(x){return x!=null;});
+    var med=mediana(xs),own=v(propio,campo),r={own:own,med:med,n:xs.length,dif:null};
+    if(own!=null&&med){r.dif=campo==='calificacion'?own-med:(own-med)/med*100;}
+    return r;
+  }
+  return {propio:propio,comps:comps,n:comps.length,precio:metrica('precio'),calif:metrica('calificacion'),resenas:metrica('resenas')};
+}
+
+/* --- Estrategia: cada regla está atada a un dato y dice cuál fue --- */
+function estrategiaApt(d,apt,hoy){
+  var U=UMBRAL,A=analizarApt(d,apt.id,hoy),C=compararApt(d,apt.id),out=[];
+  function add(prio,tema,titulo,dato,accion,ir){out.push({prio:prio,tema:tema,aptId:apt.id,apt:apt.nombre,titulo:titulo,dato:dato,accion:accion,ir:ir||''});}
+  var suf=function(x){return (x>0?'+':'')+pct(x);};
+
+  /* datos que faltan */
+  if(!A.hayDatos)add('Media','datos','No hay reservas ni historial de este apartamento','No hay reservas en la app ni historial importado, así que no se puede calcular nada.','Conecta su calendario en Configuración o importa el CSV de Airbnb.','importar');
+  else if(A.mesesCub<12)add('Media','datos','Faltan datos de '+(12-A.mesesCub)+(12-A.mesesCub===1?' mes':' meses')+' de los últimos 12','Hay reservas desde el '+fechaC(A.desde)+' de '+A.desde.slice(0,4)+'. Los meses anteriores no se cuentan como vacíos: se dejan fuera.','Importa el CSV de Airbnb para completar el año.','importar');
+  if(A.sinValor>0)add('Media','datos',A.sinValor+(A.sinValor===1?' reserva sin valor':' reservas sin valor')+' en los últimos 12 meses','Los ingresos y la tarifa media salen incompletos: '+A.sinValor+' de '+A.nEst+' estadías no traen valor.','Anota el valor en cada reserva o importa el CSV de Airbnb.','importar');
+  if(!C.propio)add('Media','datos','Falta el anuncio propio','No hay precio, calificación ni reseñas de tu anuncio para comparar con la zona.','Anótalo en Anuncios de la zona (marca «Es el anuncio de este apartamento»).','propio');
+  else{
+    var sin=[];if(C.precio.own==null)sin.push('el precio');if(C.calif.own==null)sin.push('la calificación');if(C.resenas.own==null)sin.push('las reseñas');
+    if(sin.length)add('Baja','datos','Tu anuncio no tiene '+sin.join(', '),'Sin esto no se puede comparar '+sin.join(' ni ')+' con la zona.','Complétalo en tu anuncio.','editarPropio');
+  }
+  if(C.n<U.minComp)add(C.n?'Baja':'Media','datos',C.n?'Pocos anuncios de la zona ('+C.n+')':'No hay anuncios de la zona para comparar','Con menos de '+U.minComp+' la mediana no es confiable, así que no se usa para recomendar.','Agrega anuncios parecidos de tu zona (mismo tamaño y barrio).','competidor');
+  else{
+    var f1=C.comps.filter(function(c){return !num(c.precio);}).length;
+    if(f1)add('Baja','datos',f1+(f1===1?' anuncio de la zona sin precio':' anuncios de la zona sin precio'),'De '+C.n+' anuncios, '+f1+' no tienen precio; la mediana usa solo los que sí.','Completa los precios de la zona.','');
+    var viejos=C.comps.filter(function(c){return c.actualizado&&difDias(String(c.actualizado).slice(0,10),hoy)>U.viejoDias;}).length;
+    if(viejos)add('Baja','datos',viejos+(viejos===1?' anuncio':' anuncios')+' de la zona sin actualizar hace más de '+U.viejoDias+' días','Los precios de la zona cambian con la temporada.','Vuelve a mirar sus precios y guárdalos.','');
+  }
+  if(A.hayDatos&&!A.calOk)add('Baja','datos','Calendario sin leer','Este apartamento no tiene un calendario leído sin errores, así que no se ven bien los próximos días.','Revisa sus calendarios en Configuración.','');
+  if(!A.hayDatos)return out;
+
+  /* precio frente a la zona y a tu ocupación */
+  if(C.precio.own!=null&&C.precio.med&&C.precio.n>=U.minComp&&A.ocup12!=null&&A.mesesCub>=U.minMeses){
+    var dif=C.precio.dif,oc=A.ocup12,dato='Tu anuncio cobra '+plata(C.precio.own)+' por noche y la mediana de '+C.precio.n+' anuncios de la zona es '+plata(C.precio.med)+' ('+suf(dif)+'). Ocupación de los últimos 12 meses: '+pct(oc)+'.';
+    if(dif>=U.precioDif&&oc<U.ocupBaja)add('Alta','precio','Cobras más que la zona y la ocupación es baja',dato,'Prueba acercar el precio a la mediana y mira si la ocupación sube.');
+    else if(dif<=-U.precioDif&&oc>=U.ocupAlta)add('Alta','precio','Cobras menos que la zona y casi siempre estás lleno',dato,'Sube el precio por pasos y revisa si la ocupación se sostiene.');
+    else if(dif>=U.precioDif&&oc>=U.ocupAlta)add('Baja','precio','Cobras más que la zona y aun así llenas',dato,'Mantén el precio: el mercado lo está aceptando.');
+    else if(Math.abs(dif)<U.precioDif&&oc<U.ocupBaja)add('Media','precio','Precio parecido a la zona, pero la ocupación es baja',dato,'El precio no parece ser la causa: revisa las fotos, el título, las reseñas y el mínimo de noches.');
+  }
+
+  /* meses flojos y meses llenos */
+  if(A.mesesCub>=U.minMeses){
+    var fl=A.meses.filter(function(m){return m.cubierto&&m.pct<U.flojo;}),ll=A.meses.filter(function(m){return m.cubierto&&m.pct>=U.lleno;});
+    var lm=function(l){return l.map(function(m){return mesCorto(m.m)+' ('+Math.round(m.pct)+' %)';}).join(', ');};
+    if(fl.length)add(fl.length>=3?'Alta':'Media','meses',fl.length+(fl.length===1?' mes flojo':' meses flojos')+' en los últimos 12','Quedaron por debajo del '+U.flojo+' % de ocupación: '+lm(fl)+'.','Para esas fechas el próximo año prueba un precio o un mínimo de noches más bajo, y abre el calendario con tiempo.');
+    if(ll.length)add('Media','meses',ll.length+(ll.length===1?' mes lleno':' meses llenos')+' en los últimos 12','Llegaron al '+U.lleno+' % o más: '+lm(ll)+'.','En esas fechas puedes cobrar más o pedir más noches mínimas.');
+  }
+
+  /* noches sueltas entre reservas */
+  if(A.sueltasFut.length){
+    var urg=A.sueltasFut.some(function(g){return difDias(hoy,g.ini)<=U.urgenteDias;});
+    add(urg?'Alta':'Media','sueltas',A.sueltasFut.length+(A.sueltasFut.length===1?' hueco suelto':' huecos sueltos')+' entre reservas','Noches que quedan entre dos reservas: '+A.sueltasFut.slice(0,4).map(function(g){return rangoNoches(g)+' ('+nNoches(g.n)+')';}).join(', ')+(A.sueltasFut.length>4?' y '+(A.sueltasFut.length-4)+' más':'')+'.','Ofrécelas con descuento o baja el mínimo de noches para llenarlas.');
+  }else if(A.sueltasPas.length>=U.sueltasPasadas){
+    var nn=A.sueltasPas.reduce(function(t,g){return t+g.n;},0);
+    add('Baja','sueltas','Noches sueltas entre reservas en el último año','Hubo '+A.sueltasPas.length+' huecos de 1 o 2 noches entre reservas ('+nNoches(nn)+' sin vender).','Un mínimo de noches más corto o un descuento de última hora ayuda a llenarlos.');
+  }
+
+  /* estadía media baja */
+  if(A.nEst>=U.minEstadias&&A.estadia<U.estadiaBaja)add('Media','estadia','Estadía media baja','En 12 meses hubo '+A.nEst+' estadías con una media de '+dec1(A.estadia)+' noches; '+A.unaNoche+' fueron de 1 noche ('+pct(A.unaNoche/A.nEst*100)+').','Pon un mínimo de 2 noches en las fechas de más demanda o un descuento por estadías largas: cada salida es un aseo.');
+
+  /* reseñas y calificación frente a la zona */
+  if(C.propio){
+    if(C.calif.own!=null&&C.calif.med&&C.calif.n>=U.minComp&&C.calif.own<C.calif.med-U.califDif)
+      add(C.calif.own<U.califBaja?'Alta':'Media','resenas','Tu calificación está por debajo de la zona','Tu anuncio tiene '+dec1(C.calif.own)+' y la mediana de '+C.calif.n+' anuncios es '+dec1(C.calif.med)+'.','Mira en las reseñas qué se repite (limpieza, ruido, llegada) y corrígelo.');
+    if(C.resenas.own!=null&&C.resenas.med&&C.resenas.n>=U.minComp&&C.resenas.own/C.resenas.med*100<U.resenasPct)
+      add('Media','resenas','Tienes menos reseñas que la zona','Tu anuncio tiene '+C.resenas.own+' reseñas y la mediana de '+C.resenas.n+' anuncios es '+dec1(C.resenas.med)+' (tienes el '+pct(C.resenas.own/C.resenas.med*100)+').','Pídele una reseña a cada huésped al terminar su estadía.');
+  }
+
+  /* días sin reservas */
+  var casiVacio=A.calOk&&A.prox.libres/30*100>=U.prox30Libres;
+  if(casiVacio)add('Alta','dias','Los próximos 30 días están casi vacíos','Quedan '+A.prox.libres+' de 30 noches sin reserva'+(A.prox.bloq?' (y '+A.prox.bloq+' bloqueadas)':'')+'.','Baja el precio de última hora, lanza una promoción o confirma que el calendario esté abierto en todas las plataformas.');
+  else if(A.calOk&&A.huecos.length)add('Media','dias',A.huecos.length+(A.huecos.length===1?' hueco largo':' huecos largos')+' en los próximos 60 días','Noches seguidas sin reserva: '+A.huecos.slice(0,3).map(function(g){return rangoNoches(g)+' ('+nNoches(g.n)+')';}).join(', ')+'.','Ofrece un precio especial para llenarlos.');
+  if(A.mesesCub>=U.minMeses&&A.libres/A.diasCub*100>U.libresAnio)add('Media','dias','Más de la mitad de los días del año sin reserva','De '+A.diasCub+' días con datos, '+A.libres+' quedaron sin reserva ('+pct(A.libres/A.diasCub*100)+')'+(A.bloqLibres?'; '+A.bloqLibres+' de ellos bloqueados':'')+'.','Empieza por los meses flojos y por el precio frente a la zona.');
+  return out;
+}
+var ORDEN_PRIO={Alta:0,Media:1,Baja:2};
+function estrategiaDe(d,lista,hoy){
+  var out=[];lista.forEach(function(a,i){estrategiaApt(d,a,hoy).forEach(function(x,j){x.o=i*1000+j;out.push(x);});});
+  return out.sort(function(a,b){return ORDEN_PRIO[a.prio]-ORDEN_PRIO[b.prio]||a.o-b.o;});
+}
+/*MOTOR-FIN*/
+
+/* --- Pantalla --- */
+function celdaMes(m){
+  if(!m.cubierto)return '<td class="muted" title="'+esc(mesCorto(m.m)+': sin datos')+'">–</td>';
+  var cl=m.pct<UMBRAL.flojo?' class="celda-f"':m.pct>=UMBRAL.lleno?' class="celda-l"':'';
+  return '<td'+cl+' title="'+esc(mesCorto(m.m)+': '+m.ocup+' de '+m.dias+' noches')+'">'+Math.round(m.pct)+' %</td>';
+}
+function vEstrategia(v){
+  var hoy=hoyStr(),act=aptsActivos(),aid=UI.aptEst&&aptPorId(UI.aptEst)?UI.aptEst:'';
+  var unoSolo=!esAdmin()&&yo().apts.length===1&&aptPorId(yo().apts[0]);if(unoSolo)aid=yo().apts[0];
+  if(!act.length){v.innerHTML='<div class="card empty">'+ico('casa')+'<div>Aún no hay apartamentos.</div>'+(ve('ajustes')?'<div class="small" style="margin:6px 0 14px">Agrégalos en Configuración y vuelve aquí.</div><button class="btn primary" type="button" data-ir="ajustes">'+ico('ajustes','sm')+'Ir a Configuración</button>':'')+'</div>';return;}
+  var apl=aid?[aptPorId(aid)]:act,d=D,As=apl.map(function(a){return analizarApt(d,a.id,hoy);}),Cs=apl.map(function(a){return compararApt(d,a.id);});
+  var T=aid?As[0]:resumenEst(As);
+  var h='<div class="bar"><div class="chips"'+(unoSolo?' hidden':'')+'><button type="button" class="chip'+(aid?'':' on')+'" data-est-apt="">'+ico('grafica','sm')+'Todos</button>'+act.map(function(a){return '<button type="button" class="chip'+(aid===a.id?' on':'')+'" data-est-apt="'+esc(a.id)+'"><i class="dot" style="background:'+esc(vivo(a.color))+'"></i>'+esc(a.nombre)+'</button>';}).join('')+'</div><div class="grow"></div></div>';
+
+  /* Estrategia */
+  var es=estrategiaDe(d,apl,hoy),TEMAS={precio:'Precio',meses:'Meses',sueltas:'Noches sueltas',estadia:'Estadía',resenas:'Reseñas',dias:'Días sin reservas',datos:'Datos que faltan'};
+  var cnt={Alta:0,Media:0,Baja:0};es.forEach(function(x){cnt[x.prio]++;});
+  var he='<div class="card"><div class="sec-h"><h3>'+ico('chispa')+'Qué hacer</h3>'+(es.length?'<span class="small muted">'+['Alta','Media','Baja'].filter(function(p){return cnt[p];}).map(function(p){return cnt[p]+' '+p.toLowerCase();}).join(' · ')+'</span>':'')+'</div>'+
+    (es.length?'<div class="est-l">'+es.map(function(x){
+      var cl=x.prio==='Alta'?'danger':x.prio==='Media'?'warn':'';
+      var bt=x.ir==='importar'&&puede('estrategia','c')?'<button class="btn soft" type="button" data-est-importar>'+ico('subir','sm')+'<span>Importar CSV</span></button>':
+        (x.ir==='propio'||x.ir==='competidor')&&puede('estrategia','c')?'<button class="btn soft" type="button" data-nuevo-anuncio data-para="'+esc(x.aptId)+'"'+(x.ir==='propio'?' data-propio="1"':'')+'>'+ico('mas','sm')+'<span>'+(x.ir==='propio'?'Mi anuncio':'Anuncio de la zona')+'</span></button>':
+        x.ir==='editarPropio'&&puede('estrategia','e')?'<button class="btn soft" type="button" data-anuncio="'+esc(((d.competidores||[]).filter(function(c){return c.aptId===x.aptId&&c.propio==='si';})[0]||{}).id||'')+'" data-editar-ya>'+ico('editar','sm')+'<span>Completar</span></button>':'';
+      return '<div class="est-it"><div class="est-h"><span class="pill '+cl+'">'+x.prio+'</span><b>'+esc(x.titulo)+'</b></div><div class="small muted">'+(aid?'':esc(x.apt)+' · ')+TEMAS[x.tema]+'</div><p><b>Dato:</b> '+esc(x.dato)+'</p><p><b>Qué hacer:</b> '+esc(x.accion)+'</p>'+bt+'</div>';}).join('')+'</div>'
+     :'<div class="empty small">'+ico('check')+'<div>Con los datos que hay, no se ve nada urgente.</div></div>')+'</div>';
+
+  /* Tus números */
+  var inc=T.sinValor?'Incompleto: '+T.sinValor+(T.sinValor===1?' reserva sin valor':' reservas sin valor'):T.nEst+(T.nEst===1?' estadía':' estadías');
+  var ks='<div class="kpis">'+
+    kpi('cama','Ocupación media',T.ocup12==null?'–':pct(T.ocup12),T.ocup12==null?'Sin meses completos con datos':(aid?T.mesesCub+' de 12 meses con datos':'Entre todos los apartamentos'),true)+
+    kpi('luna','Tarifa media',T.tarifa==null?'–':plata(T.tarifa),T.tarifa==null?'Sin reservas con valor':'por noche')+
+    kpi('hoy','Estadía media',T.estadia==null?'–':dec1(T.estadia)+' noches',T.nEst?T.nEst+(T.nEst===1?' estadía':' estadías'):'Sin estadías')+
+    kpi('moneda','Ingresos',plata(T.ingresos),inc)+
+    kpi('calendario','Días sin reservas',T.diasCub?String(T.libres):'–',T.diasCub?'de '+T.diasCub+' días con datos'+(T.bloqLibres?' · '+T.bloqLibres+' bloqueados':''):'Sin meses completos con datos')+'</div>';
+  var filasN=apl.map(function(a,i){var A=As[i];return '<tr data-est-apt="'+esc(a.id)+'" style="cursor:pointer"><td><i class="dot" style="background:'+esc(vivo(a.color))+';margin-right:7px"></i>'+esc(a.nombre)+'</td><td>'+(A.ocup12==null?'–':pct(A.ocup12))+'</td><td>'+(A.tarifa==null?'–':plata(A.tarifa))+'</td><td>'+(A.estadia==null?'–':dec1(A.estadia)+' noches')+'</td><td>'+plata(A.ingresos)+'</td><td>'+(A.diasCub?A.libres:'–')+'</td></tr>';}).join('');
+  var tablaN=aid?'':'<div class="card"><div class="sec-h"><h3>'+ico('casa')+'Por apartamento</h3><span class="small muted">Toca uno para verlo solo</span></div><div class="scroll"><table class="t"><thead><tr><th>Apartamento</th><th>Ocupación</th><th>Tarifa media</th><th>Estadía</th><th>Ingresos</th><th>Días sin reservas</th></tr></thead><tbody>'+filasN+'</tbody></table></div></div>';
+  var meses=As[0].meses;
+  var matriz='<div class="card"><div class="sec-h"><h3>'+ico('barras')+'Ocupación por mes</h3><span class="small muted">Últimos 12 meses completos</span></div><div class="scroll"><table class="t mes"><thead><tr><th>Apartamento</th>'+meses.map(function(m){return '<th>'+MES_C[+m.m.slice(5,7)-1]+' '+m.m.slice(2,4)+'</th>';}).join('')+'</tr></thead><tbody>'+
+    apl.map(function(a,i){return '<tr><td><i class="dot" style="background:'+esc(vivo(a.color))+';margin-right:7px"></i>'+esc(a.nombre)+'</td>'+As[i].meses.map(celdaMes).join('')+'</tr>';}).join('')+'</tbody></table></div>'+
+    '<p class="small muted" style="margin:0;padding:10px 18px 14px"><i class="dot" style="background:var(--danger);margin-right:5px"></i>menos del '+UMBRAL.flojo+' %  <i class="dot" style="background:var(--ok);margin:0 5px 0 12px"></i>'+UMBRAL.lleno+' % o más · «–» es un mes sin datos, no un mes vacío.</p></div>';
+  var hn='<div class="sub-sec" style="margin-top:6px">Tus números · últimos 12 meses</div>'+ks+tablaN+matriz;
+
+  /* Competencia */
+  var fcomp=apl.map(function(a,i){var C=Cs[i],f=function(x,fn){return x==null?'–':fn(x);},
+    dp=C.precio.dif==null?'':'<br><span class="small muted">'+(C.precio.dif>0?'+':'')+pct(C.precio.dif)+'</span>';
+    return '<tr><td><i class="dot" style="background:'+esc(vivo(a.color))+';margin-right:7px"></i>'+esc(a.nombre)+'</td><td>'+f(C.precio.own,plata)+dp+'</td><td>'+f(C.precio.med,plata)+'</td><td>'+f(C.calif.own,dec1)+'</td><td>'+f(C.calif.med,dec1)+'</td><td>'+f(C.resenas.own,function(x){return x;})+'</td><td>'+f(C.resenas.med,dec1)+'</td><td>'+C.n+'</td></tr>';}).join('');
+  var hcomp='<div class="card"><div class="sec-h"><h3>'+ico('tendencia')+'Frente a la competencia</h3></div><div class="scroll"><table class="t"><thead><tr><th>Apartamento</th><th>Tu precio</th><th>Mediana precio</th><th>Tu calif.</th><th>Mediana calif.</th><th>Tus reseñas</th><th>Mediana reseñas</th><th>Anuncios</th></tr></thead><tbody>'+fcomp+'</tbody></table></div>'+
+    '<p class="small muted" style="margin:0;padding:10px 18px 14px">Precios por noche que tú anotaste; la mediana usa solo los anuncios de la zona que tienen ese dato. Con menos de '+UMBRAL.minComp+' no se hacen recomendaciones.</p></div>';
+
+  /* Anuncios de la zona (CRUD) */
+  var comp=(d.competidores||[]);
+  var hza='<div class="card"><div class="sec-h"><h3>'+ico('etiqueta')+'Anuncios de la zona</h3>'+(puede('estrategia','c')?'<button class="btn primary" type="button" data-nuevo-anuncio data-para="'+esc(aid)+'">'+ico('mas','sm')+'Nuevo</button>':'')+'</div><div class="list">'+
+    (apl.map(function(a){var cs=comp.filter(function(c){return c.aptId===a.id;}).sort(function(x,y){return (x.propio==='si'?0:1)-(y.propio==='si'?0:1)||String(x.nombre).localeCompare(String(y.nombre));});
+      if(!cs.length)return '';
+      return (aid?'':'<div class="sub-h">'+esc(a.nombre)+'</div>')+cs.map(function(c){
+        var det=[num(c.precio)?plata(c.precio)+' por noche':'Sin precio',numDec(c.calificacion)?'★ '+dec1(numDec(c.calificacion)):'Sin calificación',String(c.resenas||'')!==''?num(c.resenas)+' reseñas':'Sin reseñas'].join(' · ');
+        return '<button type="button" class="item" data-anuncio="'+esc(c.id)+'"><div class="lead" style="background:'+esc(c.propio==='si'?colorApt(c.aptId):'#7D6A77')+'">'+ico(c.propio==='si'?'casa':'etiqueta')+'</div><div class="main"><b>'+esc(c.nombre)+'</b><span>'+esc(det)+'</span></div><div class="end">'+(c.propio==='si'?'<span class="pill brand">Mi anuncio</span>':'')+'</div></button>';}).join('');}).join('')||'<div class="empty small">'+ico('etiqueta')+'<div>Todavía no hay anuncios.</div><div style="margin-top:4px">Anota tu anuncio y 3 o más de tu zona para comparar precio, calificación y reseñas.</div></div>')+'</div></div>';
+
+  /* Historial de Airbnb (CSV) */
+  var ids={};apl.forEach(function(a){ids[a.id]=1;});
+  var hist=(d.historial||[]).filter(function(x){return ids[x.aptId];}).sort(function(a,b){return a.inicio<b.inicio?1:a.inicio>b.inicio?-1:0;});
+  var resH=apl.map(function(a){var hs=hist.filter(function(x){return x.aptId===a.id;});if(!hs.length)return '';
+    var ds=hs.map(function(x){return x.inicio;}).sort(),fs=hs.map(function(x){return x.fin;}).sort();
+    return '<div class="item" style="cursor:default"><div class="lead" style="background:'+esc(vivo(a.color))+'">'+sello('Airbnb')+'</div><div class="main"><b>'+esc(a.nombre)+'</b><span>'+hs.length+(hs.length===1?' reserva':' reservas')+' · del '+fechaC(ds[0])+' '+ds[0].slice(0,4)+' al '+fechaC(fs[fs.length-1])+' '+fs[fs.length-1].slice(0,4)+'</span></div></div>';}).join('');
+  var lim=UI.estTodo?hist.length:20;
+  var hh='<div class="card"><div class="sec-h"><h3>'+ico('hoja')+'Historial de Airbnb</h3>'+(puede('estrategia','c')?'<button class="btn primary" type="button" data-est-importar>'+ico('subir','sm')+'<span>Importar CSV</span></button>':'')+'</div><div class="list">'+
+    (hist.length?resH+'<div class="sub-h">Reservas importadas, de la más reciente a la más antigua</div>'+hist.slice(0,lim).map(function(x){return '<button type="button" class="item" data-hist="'+esc(x.codigo)+'"><div class="main"><b>'+esc(x.codigo)+(aid?'':' · '+esc(nombreApt(x.aptId)))+'</b><span>'+fechaC(x.inicio)+' al '+fechaC(x.fin)+' · '+nNoches(num(x.noches)||difDias(x.inicio,x.fin))+'</span></div><div class="end">'+(num(x.total)?'<b>'+plata(x.total)+'</b>':'<span class="pill warn">Sin valor</span>')+'</div></button>';}).join('')+
+      (hist.length>20?'<div class="item" style="justify-content:center"><button class="btn" type="button" data-est-mas>'+(UI.estTodo?'Ver menos':'Ver las '+hist.length)+'</button></div>':''):
+     '<div class="empty small">'+ico('hoja')+'<div>Aún no has importado el CSV de Airbnb.</div><div style="margin-top:4px">En Airbnb: Ganancias › Historial de transacciones › descargar CSV. Se usan solo las filas «Reservación».</div></div>')+'</div></div>';
+
+  var nota='<p class="small muted" style="margin-top:10px">Los 12 meses son los últimos meses completos. Un mes cuenta cuando hay datos desde antes de que empiece. Ocupación = noches con reserva sobre noches del mes; si una reserva de la app y una del CSV caen en las mismas fechas, cuenta una sola vez. Los ingresos cuentan en el mes en que entra el huésped. Las reglas: mes flojo menos del '+UMBRAL.flojo+' %, mes lleno '+UMBRAL.lleno+' % o más, precio distinto de la zona desde '+UMBRAL.precioDif+' %, estadía baja menos de '+UMBRAL.estadiaBaja+' noches.</p>';
+  v.innerHTML=h+he+hn+'<div class="sub-sec">La zona</div>'+hcomp+'<div class="grid2" style="margin-top:12px">'+hza+hh+'</div>'+nota;
+}
+
+/* --- Anuncio propio o de la zona --- */
+function modalAnuncio(id,editar,aptId,propio){
+  var c=id?(D.competidores||[]).filter(function(x){return x.id===id;})[0]:null,nuevo=!c;
+  if(c&&!editar){
+    var esP=c.propio==='si';
+    abrirModal(cabeza(c.nombre,esP?'casa':'etiqueta',colorApt(c.aptId))+'<div class="modal-b"><dl class="kv"><dt>'+ico('casa','sm')+'Apartamento</dt><dd>'+esc(nombreApt(c.aptId))+(esP?' · mi anuncio':'')+'</dd>'+
+      '<dt>'+ico('moneda','sm')+'Precio por noche</dt><dd>'+(num(c.precio)?'<b>'+plata(c.precio)+'</b>':'–')+'</dd>'+
+      '<dt>'+ico('check','sm')+'Calificación</dt><dd>'+(numDec(c.calificacion)?dec1(numDec(c.calificacion)):'–')+'</dd>'+
+      '<dt>'+ico('mensaje','sm')+'Reseñas</dt><dd>'+(String(c.resenas||'')!==''?esc(num(c.resenas)):'–')+'</dd>'+
+      (c.enlace?'<dt>'+ico('enlace','sm')+'Enlace</dt><dd><a href="'+esc(c.enlace)+'" target="_blank" rel="noopener">Abrir anuncio</a></dd>':'')+
+      (c.notas?'<dt>'+ico('nota','sm')+'Notas</dt><dd>'+esc(c.notas)+'</dd>':'')+
+      (c.actualizado?'<dt>'+ico('calendario','sm')+'Actualizado</dt><dd>'+esc(fechaHora(c.actualizado))+'</dd>':'')+'</dl></div>'+
+      (puede('estrategia','b')||puede('estrategia','e')?'<div class="modal-f">'+(puede('estrategia','b')?'<div class="left">'+boton('borrar')+'</div>':'')+(puede('estrategia','e')?boton('editar'):'')+'</div>':''));
+    accionModal={editar:function(){modalAnuncio(id,true);},borrar:function(btn){if(!confirmarBorrado(btn))return;ejecutar(btn,function(){return api('borrarCompetidor',CLAVE,id);},'Anuncio borrado');}};
+    return;
+  }
+  c=c||{aptId:aptId||UI.aptEst||(aptsActivos()[0]||{}).id||'',nombre:'',precio:'',calificacion:'',resenas:'',enlace:'',notas:'',propio:propio?'si':''};
+  abrirModal(cabeza(nuevo?(c.propio==='si'?'Mi anuncio':'Anuncio de la zona'):'Editar anuncio',c.propio==='si'?'casa':'etiqueta')+'<div class="modal-b">'+
+    campo('a_apt','Apartamento','casa',selHtml('a_apt',aptsActivos().map(function(a){return [a.id,a.nombre];}),c.aptId,'Elige…').replace('<select','<select'+(nuevo?'':' disabled')),true,'El apartamento con el que se compara este anuncio.')+
+    campo('a_nom','Nombre del anuncio','etiqueta',inp('a_nom',c.nombre,'autocomplete="off" placeholder="Como sale en Airbnb"'),true)+
+    '<div class="row2">'+campo('a_pre','Precio por noche','moneda',plataInp('a_pre',c.precio),false)+campo('a_cal','Calificación (1 a 5)','check',inp('a_cal',numDec(c.calificacion)?String(numDec(c.calificacion)).replace('.',','):'','inputmode="decimal" autocomplete="off" placeholder="Ej. 4,8"'),false)+'</div>'+
+    '<div class="row2">'+campo('a_res','Reseñas','mensaje',inp('a_res',String(c.resenas||'')!==''?num(c.resenas):'','inputmode="numeric" autocomplete="off" placeholder="0"'),false)+campo('a_enl','Enlace (opcional)','enlace',inp('a_enl',c.enlace,'inputmode="url" autocomplete="off" placeholder="https://"'),false)+'</div>'+
+    campo('a_not','Notas','nota',inp('a_not',c.notas,'autocomplete="off" placeholder="Opcional"'),false)+
+    (nuevo?'<label class="toggle"><input type="checkbox" id="a_pro"'+(c.propio==='si'?' checked':'')+'> Es el anuncio de este apartamento (no de la competencia)</label>':'')+'</div>'+
+    '<div class="modal-f">'+boton('guardar')+'</div>');
+  accionModal={guardar:function(btn){
+    var ok=marcarError(['a_apt','a_nom']),cal=val('a_cal')?numDec(val('a_cal')):0;
+    if(val('a_cal')&&(cal<1||cal>5)){document.getElementById('f_a_cal').classList.add('err');ok=false;toast('La calificación va de 1 a 5.');}
+    else if(!ok)toast('Completa los campos marcados.');
+    if(!ok)return;
+    var dato={id:nuevo?'':c.id,aptId:nuevo?val('a_apt'):c.aptId,propio:nuevo?(document.getElementById('a_pro').checked?'si':''):c.propio,nombre:val('a_nom'),precio:num(val('a_pre'))?String(num(val('a_pre'))):'',calificacion:cal?String(cal):'',resenas:val('a_res')?String(num(val('a_res'))):'',enlace:val('a_enl'),notas:val('a_not')};
+    ejecutar(btn,function(){return api('guardarCompetidor',CLAVE,dato);},'Anuncio guardado');
+  }};
+}
+
+/* --- Importar el CSV de Airbnb --- */
+function modalImportar(){
+  var imp=null;
+  abrirModal(cabeza('Importar CSV de Airbnb','subir')+'<div class="modal-b"><p class="small muted" style="margin-top:0">Sube el CSV del historial de transacciones de Airbnb. Solo se leen las filas «Reservación», con fechas MM/DD/AAAA. Si una reserva ya estaba, se reemplaza: no se duplica.</p>'+
+    '<div class="doc-rnt" id="csv_doc"><div class="ic">'+ico('documento')+'</div><div class="main"><b>Sin archivo</b><span>Archivo .csv de Airbnb</span></div><button class="btn soft" type="button" data-csv-elegir>'+ico('subir','sm')+'<span>Elegir</span></button></div><input type="file" id="csv_file" accept=".csv,text/csv,text/plain" hidden><div id="csv_res"></div></div>'+
+    '<div class="modal-f">'+boton('guardar')+'</div>',true);
+  var fi=document.getElementById('csv_file'),res=document.getElementById('csv_res'),doc=document.getElementById('csv_doc');
+  document.querySelector('[data-csv-elegir]').addEventListener('click',function(){fi.click();});
+  function mapaDefecto(nombre){
+    var n=normCsv(nombre),pr=(D.competidores||[]).filter(function(c){return c.propio==='si'&&normCsv(c.nombre)===n;})[0];
+    if(pr&&aptPorId(pr.aptId))return pr.aptId;
+    var h=(D.historial||[]).filter(function(x){return normCsv(x.anuncio)===n&&aptPorId(x.aptId);})[0];
+    if(h)return h.aptId;
+    var act=aptsActivos();if(act.length===1)return act[0].id;
+    var m=act.filter(function(a){var an=normCsv(a.nombre);return an&&(n.indexOf(an)>=0||an.indexOf(n)>=0);});
+    return m.length===1?m[0].id:'';
+  }
+  fi.addEventListener('change',function(){
+    var f=fi.files&&fi.files[0];fi.value='';if(!f)return;
+    var fr=new FileReader();
+    fr.onerror=function(){imp=null;res.innerHTML='<div class="banner danger">'+ico('alerta')+'<div>No pude leer el archivo.</div></div>';};
+    fr.onload=function(){
+      var r=importarCsv(String(fr.result||''));
+      doc.querySelector('.main b').textContent=f.name;
+      if(r.error){imp=null;doc.classList.remove('tiene');res.innerHTML='<div class="banner danger">'+ico('alerta')+'<div>'+esc(r.error)+'</div></div>';return;}
+      if(!r.filas.length){imp=null;doc.classList.remove('tiene');res.innerHTML='<div class="banner warn">'+ico('alerta')+'<div>No encontré reservas «Reservación» con fechas MM/DD/AAAA en este archivo.'+(r.omitidas.fechas?' '+r.omitidas.fechas+' filas traían fechas que no leí.':'')+'</div></div>';return;}
+      imp=r;doc.classList.add('tiene');
+      var nombres=[];r.filas.forEach(function(x){if(nombres.indexOf(x.anuncio)<0)nombres.push(x.anuncio);});
+      var ya={};(D.historial||[]).forEach(function(x){ya[x.codigo]=1;});
+      var reemp=r.filas.filter(function(x){return ya[x.codigo];}).length,om=r.omitidas,ds=r.filas.map(function(x){return x.inicio;}).sort(),fs=r.filas.map(function(x){return x.fin;}).sort();
+      var notas=[];if(om.otroTipo)notas.push(om.otroTipo+' filas de otro tipo (pagos, ajustes…)');if(om.fechas)notas.push(om.fechas+' con fechas que no leí');if(om.moneda)notas.push(om.moneda+' en otra moneda');if(om.sinCodigo)notas.push(om.sinCodigo+' sin código');if(om.anuladas)notas.push(om.anuladas+' reservas anuladas o reembolsadas');
+      res.innerHTML='<dl class="kv" style="margin-top:12px"><dt>'+ico('lista','sm')+'Reservas</dt><dd><b>'+r.filas.length+'</b> ('+(r.filas.length-reemp)+' nuevas · '+reemp+' ya estaban y se reemplazan)</dd><dt>'+ico('calendario','sm')+'Fechas</dt><dd>'+fechaC(ds[0])+' '+ds[0].slice(0,4)+' al '+fechaC(fs[fs.length-1])+' '+fs[fs.length-1].slice(0,4)+'</dd>'+(notas.length?'<dt>'+ico('filtro','sm')+'No se usan</dt><dd>'+esc(notas.join(' · '))+'</dd>':'')+'</dl>'+
+        '<div class="sub-sec">Apartamento de cada anuncio</div>'+nombres.map(function(nm,i){var n=r.filas.filter(function(x){return x.anuncio===nm;}).length;
+          return campo('csv_a'+i,(nm||'(sin nombre)')+' · '+n+(n===1?' reserva':' reservas'),'casa',selHtml('csv_a'+i,aptsActivos().map(function(a){return [a.id,a.nombre];}),mapaDefecto(nm),'Elige…'),true);}).join('');
+      imp.nombres=nombres;imp.reemp=reemp;
+    };
+    fr.readAsText(f,'utf-8');
+  });
+  accionModal={guardar:function(btn){
+    if(!imp){toast('Elige primero el archivo CSV.');return;}
+    var mapa={},ids=imp.nombres.map(function(_,i){return 'csv_a'+i;});
+    if(!marcarError(ids)){toast('Elige el apartamento de cada anuncio.');return;}
+    imp.nombres.forEach(function(nm,i){mapa[nm]=val('csv_a'+i);});
+    if(imp.reemp&&!puede('estrategia','e')){toast('Ya estaban '+imp.reemp+' de estas reservas y reemplazarlas requiere permiso de editar.');return;}
+    var filas=imp.filas.map(function(x){return {codigo:x.codigo,aptId:mapa[x.anuncio],anuncio:x.anuncio,inicio:x.inicio,fin:x.fin,total:String(x.total)};});
+    var nuevas=imp.filas.length-imp.reemp;
+    ejecutar(btn,function(){return api('importarHistorial',CLAVE,filas);},filas.length+(filas.length===1?' reserva importada':' reservas importadas')+' ('+nuevas+' nuevas, '+imp.reemp+' reemplazadas)');
+  }};
+}
+function modalHist(codigo){
+  var x=(D.historial||[]).filter(function(h){return h.codigo===codigo;})[0];if(!x)return;
+  abrirModal(cabeza('Reserva '+x.codigo,'hoja',colorApt(x.aptId))+'<div class="modal-b"><dl class="kv"><dt>'+ico('casa','sm')+'Apartamento</dt><dd>'+esc(nombreApt(x.aptId))+'</dd>'+(x.anuncio?'<dt>'+ico('etiqueta','sm')+'Anuncio</dt><dd>'+esc(x.anuncio)+'</dd>':'')+
+    '<dt>'+ico('entrada','sm')+'Entrada</dt><dd>'+esc(fechaL(x.inicio))+'</dd><dt>'+ico('salida','sm')+'Salida</dt><dd>'+esc(fechaL(x.fin))+'</dd><dt>'+ico('luna','sm')+'Noches</dt><dd>'+(num(x.noches)||difDias(x.inicio,x.fin))+'</dd><dt>'+ico('moneda','sm')+'Valor</dt><dd>'+(num(x.total)?'<b>'+plata(x.total)+'</b>':'Sin valor')+'</dd>'+
+    (x.importado?'<dt>'+ico('subir','sm')+'Importada</dt><dd>'+esc(fechaHora(x.importado))+'</dd>':'')+'</dl><p class="small muted">Si la borras y vuelves a importar el CSV, regresa.</p></div>'+
+    (puede('estrategia','b')?'<div class="modal-f"><div class="left">'+boton('borrar')+'</div></div>':''));
+  accionModal={borrar:function(btn){if(!confirmarBorrado(btn))return;ejecutar(btn,function(){return api('borrarHistorial',CLAVE,codigo);},'Reserva borrada del historial');}};
+}
+
 /* ================= Mensajes de la página de inicio (GitHub) ================= */
 window.addEventListener('message',function(e){
   if(OFF||e.origin!==SHELL_ORIGEN||!e.data||e.data.hospedaje!=='vista')return;
@@ -1503,6 +1921,12 @@ document.addEventListener('click',function(e){
   if((el=t.closest('[data-pagar-bk]'))){e.preventDefault();var pg=el.dataset.pagarBk==='1';api('pagarComisionBooking',CLAVE,UI.mesDash,el.dataset.bkApt||'',pg?hoyStr():'').then(function(d){recibir(d);toast(pg?'Comisión del mes marcada como pagada':'Comisión desmarcada');}).catch(function(x){toast(x.message||'No se pudo guardar.');});return;}
   if((el=t.closest('[data-com-pagada]'))){e.preventDefault();var rc=resPorUid(el.dataset.comPagada);if(rc)api('guardarReserva',CLAVE,{uid:rc.uid,aptId:rc.aptId,inicio:rc.inicio,fin:rc.fin,comisionPagada:rc.comisionPagada?'':hoyStr()}).then(function(d){recibir(d);modalReserva(rc.uid);toast(rc.comisionPagada?'Comisión desmarcada':'Comisión marcada como pagada');}).catch(function(x){toast(x.message||'No se pudo guardar.');});return;}
   if((el=t.closest('[data-editar-abono]'))){var ab=(D.abonos||[]).filter(function(x){return x.id===el.dataset.editarAbono;})[0];if(ab)formAbono(resPorUid(ab.uid),ab.id);return;}
+  if((el=t.closest('[data-est-apt]'))){UI.aptEst=el.dataset.estApt;guardarUI();pintar();return;}
+  if(t.closest('[data-est-importar]')){if(puede('estrategia','c'))modalImportar();return;}
+  if((el=t.closest('[data-nuevo-anuncio]'))){if(puede('estrategia','c')){if(!aptsActivos().length){toast('Primero agrega un apartamento en Configuración.');return;}modalAnuncio('',true,el.dataset.para||'',!!el.dataset.propio);}return;}
+  if((el=t.closest('[data-anuncio]'))){if(el.dataset.anuncio)modalAnuncio(el.dataset.anuncio,el.hasAttribute('data-editar-ya')&&puede('estrategia','e'));return;}
+  if((el=t.closest('[data-hist]'))){modalHist(el.dataset.hist);return;}
+  if(t.closest('[data-est-mas]')){UI.estTodo=!UI.estTodo;pintar();return;}
   if((el=t.closest('[data-res]'))){modalReserva(el.dataset.res);return;}
   if((el=t.closest('[data-gasto]'))){modalGasto(el.dataset.gasto);return;}
   if((el=t.closest('[data-nuevo-cal]'))){if(puede('ajustes','c'))modalCal('',el.dataset.nuevoCal||'');return;}
