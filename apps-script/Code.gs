@@ -21,19 +21,22 @@ var TABLAS = {
   Usuarios: ['correo', 'nombre', 'categoria', 'claveHash', 'apts', 'activo', 'creado'],
   Categorias: ['id', 'nombre', 've', 'permisos'],
   // Documentos guardados en partes (una celda aguanta 50.000 letras). Hoy: el RNT de cada apartamento.
-  Archivos: ['id', 'parte', 'tipo', 'nombre', 'fecha', 'datos']
+  Archivos: ['id', 'parte', 'tipo', 'nombre', 'fecha', 'datos'],
+  // Estrategia: los anuncios de la zona y el anuncio propio de cada apartamento (propio='si'); y las reservas de Airbnb importadas del CSV
+  Competidores: ['id', 'aptId', 'nombre', 'propio', 'precio', 'calificacion', 'resenas', 'enlace', 'notas', 'actualizado'],
+  Historial: ['codigo', 'aptId', 'anuncio', 'inicio', 'fin', 'noches', 'total', 'importado']
 };
 var PARTE_ARCHIVO = 45000;
 var MAX_ARCHIVO = 4 * 1024 * 1024;   // en letras base64 (unos 3 MB de archivo)
 
 /* Pestañas y lo que se puede hacer en cada una: c=crear, e=editar, b=borrar, a=registrar abonos (solo Reservas). */
-var PESTANAS = ['cal', 'res', 'dash', 'gas', 'aju'];
+var PESTANAS = ['cal', 'res', 'dash', 'gas', 'aju', 'est'];
 var CATEGORIAS_DEFECTO = [
   { id: 'asistente', nombre: 'Asistente', ve: 'cal,res,dash,gas', permisos: 'res:ceba;gas:ceb' },
   { id: 'dueno', nombre: 'Dueño', ve: 'cal,res,dash', permisos: '' },
   { id: 'ver', nombre: 'Solo ver', ve: 'cal,res', permisos: '' }
 ];
-var TODO_ADMIN = { cal: 'ceba', res: 'ceba', dash: 'ceba', gas: 'ceba', aju: 'ceba' };
+var TODO_ADMIN = { cal: 'ceba', res: 'ceba', dash: 'ceba', gas: 'ceba', aju: 'ceba', est: 'ceba' };
 var AJUSTES_DEFECTO = {
   comisionBooking: '15',
   comisionAirbnb: '3',
@@ -315,6 +318,8 @@ function obtenerDatos(k) {
     reservas: leer_(ss, 'Reservas'),
     abonos: leer_(ss, 'Abonos'),
     gastos: leer_(ss, 'Gastos'),
+    competidores: leer_(ss, 'Competidores'),
+    historial: leer_(ss, 'Historial'),
     ajustes: ajustes_(ss),
     ultimaSincronizacion: PropertiesService.getScriptProperties().getProperty('ULTIMA_SYNC') || ''
   };
@@ -424,10 +429,12 @@ function borrarApartamento(k, id) {
   return conBloqueo_(function () {
     var ss = hoja_();
     var conReservas = leer_(ss, 'Reservas').some(function (r) { return r.aptId === id && (r.total || r.huesped); });
-    if (conReservas) throw new Error('Tiene reservas con datos. Ocúltalo en vez de borrarlo.');
+    var conHistorial = leer_(ss, 'Historial').some(function (h) { return h.aptId === id; });
+    if (conReservas || conHistorial) throw new Error('Tiene reservas con datos. Ocúltalo en vez de borrarlo.');
     escribir_(ss, 'Apartamentos', leer_(ss, 'Apartamentos').filter(function (f) { return f.id !== id; }));
     escribir_(ss, 'Calendarios', leer_(ss, 'Calendarios').filter(function (f) { return f.aptId !== id; }));
     escribir_(ss, 'Reservas', leer_(ss, 'Reservas').filter(function (r) { return r.aptId !== id; }));
+    escribir_(ss, 'Competidores', leer_(ss, 'Competidores').filter(function (f) { return f.aptId !== id; }));
     quitarArchivo_(ss, 'rnt_' + id);
     return obtenerDatos(k);
   });
@@ -611,6 +618,125 @@ function limpiar_(o, campos) {
   return r;
 }
 
+/* ---------- Estrategia: anuncios de la zona y historial de Airbnb ---------- */
+
+/** Valida y normaliza un anuncio (propio o de la competencia). Precio en pesos por noche, calificación de 1 a 5. */
+function limpiarCompetidor_(c) {
+  c = c || {};
+  var nombre = String(c.nombre || '').trim().slice(0, 120);
+  if (!nombre) throw new Error('Escribe el nombre del anuncio.');
+  var precio = String(c.precio == null ? '' : c.precio).trim();
+  if (precio && !/^\d{1,9}$/.test(precio)) throw new Error('El precio por noche debe ser un número.');
+  var cal = String(c.calificacion == null ? '' : c.calificacion).trim().replace(',', '.');
+  if (cal) {
+    if (!/^\d(\.\d{1,2})?$/.test(cal) || Number(cal) < 1 || Number(cal) > 5) throw new Error('La calificación va de 1 a 5.');
+    cal = String(Number(cal));
+  }
+  var res = String(c.resenas == null ? '' : c.resenas).trim();
+  if (res && !/^\d{1,6}$/.test(res)) throw new Error('Las reseñas son un número entero.');
+  var enlace = String(c.enlace || '').trim().slice(0, 300);
+  if (enlace && !/^https:\/\//i.test(enlace)) throw new Error('El enlace debe empezar con https://');
+  return { nombre: nombre, precio: precio, calificacion: cal, resenas: res, enlace: enlace, notas: String(c.notas || '').trim().slice(0, 300) };
+}
+
+function guardarCompetidor(k, c) {
+  var yo = quien_(k); c = c || {};
+  exigir_(yo, 'est', c.id ? 'e' : 'c');
+  return conBloqueo_(function () {
+    var ss = hoja_(), filas = leer_(ss, 'Competidores');
+    var viejo = c.id ? filas.filter(function (f) { return f.id === c.id; })[0] : null;
+    if (c.id && !viejo) throw new Error('No encontré ese anuncio.');
+    var aptId = viejo ? viejo.aptId : String(c.aptId || '');
+    if (!leer_(ss, 'Apartamentos').some(function (a) { return a.id === aptId; })) throw new Error('Elige el apartamento.');
+    exigirApt_(yo, aptId);
+    var propio = viejo ? viejo.propio : (c.propio === 'si' ? 'si' : '');
+    var miId = viejo ? viejo.id : '';
+    if (propio === 'si' && filas.some(function (f) { return f.aptId === aptId && f.propio === 'si' && f.id !== miId; })) throw new Error('Este apartamento ya tiene su anuncio. Edítalo en vez de crear otro.');
+    var fila = limpiarCompetidor_(c);
+    fila.id = miId || nuevoId_('com'); fila.aptId = aptId; fila.propio = propio; fila.actualizado = ahora_();
+    guardarFila_(ss, 'Competidores', 'id', fila);
+    return obtenerDatos(k);
+  });
+}
+
+function borrarCompetidor(k, id) {
+  var yo = quien_(k); exigir_(yo, 'est', 'b');
+  return conBloqueo_(function () {
+    var ss = hoja_();
+    var c0 = leer_(ss, 'Competidores').filter(function (f) { return f.id === id; })[0];
+    if (c0) exigirApt_(yo, c0.aptId);
+    escribir_(ss, 'Competidores', leer_(ss, 'Competidores').filter(function (f) { return f.id !== id; }));
+    return obtenerDatos(k);
+  });
+}
+
+function fechaValida_(f) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(f || ''));
+  if (!m) return false;
+  var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
+function filaHistorial_(n, i, marca) {
+  var donde = 'Fila ' + i + ': ';
+  var codigo = String(n && n.codigo || '').trim();
+  if (!/^[A-Za-z0-9_-]{4,40}$/.test(codigo)) throw new Error(donde + 'el código de confirmación no es válido.');
+  var inicio = String(n.inicio || ''), fin = String(n.fin || '');
+  if (!fechaValida_(inicio) || !fechaValida_(fin)) throw new Error(donde + 'las fechas no son válidas.');
+  var noches = Math.round((Date.parse(fin) - Date.parse(inicio)) / 864e5);
+  if (noches < 1 || noches > 400) throw new Error(donde + 'la salida debe ser después de la entrada.');
+  var total = String(n.total == null ? '' : n.total).trim() || '0';
+  if (!/^\d{1,10}$/.test(total)) throw new Error(donde + 'el valor no es válido.');
+  return { codigo: codigo, aptId: String(n.aptId || ''), anuncio: String(n.anuncio || '').trim().slice(0, 120), inicio: inicio, fin: fin, noches: String(noches), total: total, importado: marca };
+}
+
+/** Junta lo importado con lo guardado: el mismo código reemplaza a la fila anterior, nunca se duplica. */
+function mezclarHistorial(actuales, nuevas, marca) {
+  var por = {}, orden = [], vistos = {}, agregadas = 0, reemplazadas = 0;
+  (actuales || []).forEach(function (f) { por['c|' + f.codigo] = f; orden.push('c|' + f.codigo); });
+  (nuevas || []).forEach(function (n, i) {
+    var f = filaHistorial_(n, i + 1, marca), key = 'c|' + f.codigo;
+    if (!vistos[key]) {
+      vistos[key] = 1;
+      if (por[key]) reemplazadas++; else { agregadas++; orden.push(key); }
+    }
+    por[key] = f;
+  });
+  return { filas: orden.map(function (key) { return por[key]; }), agregadas: agregadas, reemplazadas: reemplazadas };
+}
+
+/** Recibe las reservas "Reservación" del CSV de Airbnb ya leídas en el navegador: [{codigo, aptId, anuncio, inicio, fin, total}]. */
+function importarHistorial(k, filas) {
+  var yo = quien_(k); exigir_(yo, 'est', 'c');
+  if (!Array.isArray(filas) || !filas.length) throw new Error('No hay reservas para importar.');
+  if (filas.length > 5000) throw new Error('Son demasiadas reservas de una vez. Importa el archivo en partes.');
+  return conBloqueo_(function () {
+    var ss = hoja_(), actuales = leer_(ss, 'Historial'), viejos = {}, aptsOk = {};
+    actuales.forEach(function (f) { viejos['c|' + f.codigo] = f; });
+    leer_(ss, 'Apartamentos').forEach(function (a) { aptsOk[a.id] = 1; });
+    filas.forEach(function (n, i) {
+      if (!n || !aptsOk[String(n.aptId || '')]) throw new Error('Fila ' + (i + 1) + ': elige el apartamento de cada anuncio.');
+      exigirApt_(yo, n.aptId);
+      var v = viejos['c|' + String(n.codigo || '').trim()];
+      if (v) exigirApt_(yo, v.aptId);
+    });
+    var r = mezclarHistorial(actuales, filas, ahora_());
+    if (r.reemplazadas) exigir_(yo, 'est', 'e');
+    escribir_(ss, 'Historial', r.filas);
+    return obtenerDatos(k);
+  });
+}
+
+function borrarHistorial(k, codigo) {
+  var yo = quien_(k); exigir_(yo, 'est', 'b');
+  return conBloqueo_(function () {
+    var ss = hoja_();
+    var h0 = leer_(ss, 'Historial').filter(function (f) { return f.codigo === codigo; })[0];
+    if (h0) exigirApt_(yo, h0.aptId);
+    escribir_(ss, 'Historial', leer_(ss, 'Historial').filter(function (f) { return f.codigo !== codigo; }));
+    return obtenerDatos(k);
+  });
+}
+
 /* ---------- Lectura de calendarios ---------- */
 
 function sincronizarAhora(k) {
@@ -707,6 +833,14 @@ function paraUsuario(datos, yo, extra) {
     d.abonos = d.abonos.filter(function (a) { return uids[a.uid]; });
     d.gastos = d.gastos.filter(function (g) { return ok(g.aptId); });
     d.calendarios = d.calendarios.filter(function (c) { return ok(c.aptId); });
+  }
+  // Estrategia: sin la pestaña no se manda nada; con apartamentos asignados, solo los suyos
+  d.competidores = d.competidores || []; d.historial = d.historial || [];
+  if (yo.ve.indexOf('est') < 0) { d.competidores = []; d.historial = []; }
+  else if (yo.apts.length) {
+    var okE = function (id) { return yo.apts.indexOf(String(id || '')) >= 0; };
+    d.competidores = d.competidores.filter(function (c) { return okE(c.aptId); });
+    d.historial = d.historial.filter(function (h) { return okE(h.aptId); });
   }
   // los enlaces de calendario funcionan como una clave: solo los ve quien entra a Ajustes
   if (yo.ve.indexOf('aju') < 0) d.calendarios = d.calendarios.map(function (c) { return { id: c.id, aptId: c.aptId, plataforma: c.plataforma, anuncio: c.anuncio, url: '', ultimaLectura: c.ultimaLectura, ultimoError: c.ultimoError }; });
@@ -819,5 +953,5 @@ function asignarCodigos(reservas) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { partirArchivo_: partirArchivo_, exigir_: exigir_, aptsDe: aptsDe, notaPoliticas: notaPoliticas, leerPermisos: leerPermisos, paraUsuario: paraUsuario, PESTANAS: PESTANAS, parseIcs: parseIcs, clasificar: clasificar, combinarReservas: combinarReservas, sumarDias: sumarDias, asignarCodigos: asignarCodigos };
+  module.exports = { partirArchivo_: partirArchivo_, exigir_: exigir_, aptsDe: aptsDe, notaPoliticas: notaPoliticas, leerPermisos: leerPermisos, paraUsuario: paraUsuario, PESTANAS: PESTANAS, parseIcs: parseIcs, clasificar: clasificar, combinarReservas: combinarReservas, sumarDias: sumarDias, asignarCodigos: asignarCodigos, limpiarCompetidor_: limpiarCompetidor_, mezclarHistorial: mezclarHistorial };
 }
